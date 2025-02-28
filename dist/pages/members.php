@@ -249,6 +249,10 @@ if (isset($_SESSION['alert'])) {
                                     <dl class="row mb-0">
                                         <dt class="col-4 fw-bold text-primary">Full Name:</dt>
                                         <dd class="col-8 bg-white p-2 rounded shadow-sm">${member.first_name} ${member.middle_name || ''} ${member.last_name}</dd>
+                                        <dt class="col-4 fw-bold text-primary">Contact Person 1:</dt>
+                                        <dd class="col-8 bg-white p-2 rounded shadow-sm">${member.contact_1}</dd>
+                                        <dt class="col-4 fw-bold text-primary">Contact Person 2:</dt>
+                                        <dd class="col-8 bg-white p-2 rounded shadow-sm">${member.contact_2 || 'N/A'}</dd>
                                         <dt class="col-4 fw-bold text-primary">Mobile 1:</dt>
                                         <dd class="col-8 bg-white p-2 rounded shadow-sm">${member.mobile_1}</dd>
                                         <dt class="col-4 fw-bold text-primary">Mobile 2:</dt>
@@ -508,18 +512,28 @@ if (isset($_SESSION['alert'])) {
                     Swal.fire({
                         icon: 'success',
                         title: 'Success!',
-                        text: response.message || 'Member updated successfully!'
+                        text: response.message || 'Member updated successfully!',
+                        timer: 2000
                     }).then(() => {
+                        location.reload();
                         $('#editMember').modal('hide');
-                        // Optionally reload your member list or table here
                     });
                 } else {
+                    if (response.errors) {
+                        $.each(response.errors, function(field, error) {
+                            let inputField = $('#editMember form [name="' + field + '"]');
+                            inputField.addClass('is-invalid'); 
+                            inputField.siblings('.invalid-feedback').remove(); 
+                            inputField.after('<div class="invalid-feedback">' + error + '</div>'); 
+                        });
+                    }
                     Swal.fire({
                         icon: 'error',
                         title: 'Error!',
                         text: response.errors.general || 'Failed to update member.'
                     });
                 }
+
             },
             error: function(xhr, status, error) {
                 Swal.fire({

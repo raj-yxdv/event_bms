@@ -67,7 +67,7 @@ $subCategories = $subCategories->fetch_all(MYSQLI_ASSOC);
     <!-- Contact Information Section (Contact 1 and Contact 2 in single row) -->
     <div class="form-row">
         <div class="form-group col-md-6">
-            <label for="mobile1">Contact Person 1 <span style="color: red;">*</span></label>
+            <label for="contact1">Contact Person 1 <span style="color: red;">*</span></label>
             <input type="text" class="form-control <?php echo isset($errors['contact1']) ? 'is-invalid' : ''; ?>" name="contact1" id="contact1" placeholder="Enter Contact Person 1" value="<?php echo htmlspecialchars($old_data['contact1'] ?? ''); ?>">
             <?php if (isset($errors['contact1'])): ?>
                 <div class="invalid-feedback"><?php echo $errors['contact1']; ?></div>

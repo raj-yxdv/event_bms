@@ -85,20 +85,20 @@
           <ul class="navbar-nav ms-auto">
             <!--begin::Navbar Search-->
             <li class="nav-item">
-              <a class="nav-link" data-widget="navbar-search" href="#" role="button">
+              <!-- <a class="nav-link" data-widget="navbar-search" href="#" role="button">
                 <i class="bi bi-search"></i>
-              </a>
+              </a> -->
             </li>
             <!--end::Navbar Search-->
             <!--begin::Messages Dropdown Menu-->
-            <li class="nav-item dropdown">
+            <!-- <li class="nav-item dropdown">
               <a class="nav-link" data-bs-toggle="dropdown" href="#">
                 <i class="bi bi-chat-text"></i>
                 <span class="navbar-badge badge text-bg-danger">3</span>
               </a>
               <div class="dropdown-menu dropdown-menu-lg dropdown-menu-end">
                 <a href="#" class="dropdown-item">
-                  <!--begin::Message-->
+                  begin::Message
                   <div class="d-flex">
                     <div class="flex-shrink-0">
                       <img
@@ -117,11 +117,11 @@
                       </p>
                     </div>
                   </div>
-                  <!--end::Message-->
+                  end::Message
                 </a>
                 <div class="dropdown-divider"></div>
                 <a href="#" class="dropdown-item">
-                  <!--begin::Message-->
+                  begin::Message
                   <div class="d-flex">
                     <div class="flex-shrink-0">
                       <img
@@ -142,11 +142,11 @@
                       </p>
                     </div>
                   </div>
-                  <!--end::Message-->
+                  end::Message
                 </a>
                 <div class="dropdown-divider"></div>
                 <a href="#" class="dropdown-item">
-                  <!--begin::Message-->
+                  begin::Message
                   <div class="d-flex">
                     <div class="flex-shrink-0">
                       <img
@@ -167,12 +167,12 @@
                       </p>
                     </div>
                   </div>
-                  <!--end::Message-->
+                  end::Message
                 </a>
                 <div class="dropdown-divider"></div>
                 <a href="#" class="dropdown-item dropdown-footer">See All Messages</a>
               </div>
-            </li>
+            </li> -->
             <!--end::Messages Dropdown Menu-->
             <!--begin::Notifications Dropdown Menu-->
             <li class="nav-item dropdown">
@@ -214,38 +214,38 @@
             <li class="nav-item dropdown user-menu">
               <a href="#" class="nav-link dropdown-toggle" data-bs-toggle="dropdown">
                 <img
-                  src="../../dist/assets/img/user2-160x160.jpg"
+                  src="../../dist/assets/img/admin.png"
                   class="user-image rounded-circle shadow"
                   alt="User Image" />
-                <span class="d-none d-md-inline"><?php     echo "Welcome, " . $_SESSION['username']; ?></span>
+                <span class="d-none d-md-inline"><?php echo "Welcome, " . ucfirst($_SESSION['username']); ?></span>
               </a>
               <ul class="dropdown-menu dropdown-menu-lg dropdown-menu-end">
                 <!--begin::User Image-->
                 <li class="user-header text-bg-primary">
                   <img
-                    src="../../dist/assets/img/user2-160x160.jpg"
+                    src="../../dist/assets/img/admin.png"
                     class="rounded-circle shadow"
                     alt="User Image" />
                   <p>
-                  <?php     echo "Welcome, " . $_SESSION['username']; ?>
+                    <?php echo "Welcome, " .  ucfirst($_SESSION['username']); ?>
                     <small>Member since Nov. 2023</small>
                   </p>
                 </li>
                 <!--end::User Image-->
                 <!--begin::Menu Body-->
-                <li class="user-body">
+                <!-- <li class="user-body"> -->
                   <!--begin::Row-->
-                  <div class="row">
+                  <!-- <div class="row">
                     <div class="col-4 text-center"><a href="#">Followers</a></div>
                     <div class="col-4 text-center"><a href="#">Sales</a></div>
                     <div class="col-4 text-center"><a href="#">Friends</a></div>
-                  </div>
+                  </div> -->
                   <!--end::Row-->
-                </li>
+                <!-- </li> -->
                 <!--end::Menu Body-->
                 <!--begin::Menu Footer-->
                 <li class="user-footer">
-                  <a href="#" class="btn btn-default btn-flat">Profile</a>
+                  <a href="profile.php" class="btn btn-default btn-flat">Profile</a>
                   <a href="../controller/auth/logout-controller.php" class="btn btn-default btn-flat float-end">Sign out</a>
                 </li>
                 <!--end::Menu Footer-->

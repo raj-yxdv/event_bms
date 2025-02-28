@@ -35,7 +35,9 @@ if (!empty($_POST['email']) && !filter_var($_POST['email'], FILTER_VALIDATE_EMAI
 if (!empty($_POST['pincode']) && !preg_match("/^[0-9]{6}$/", $_POST['pincode'])) {
     $errors['pincode'] = "Invalid pincode.";
 }
-
+if (!empty($_POST['contact2']) && !preg_match("/^[0-9]{10}$/", $_POST['contact2'])) {
+    $errors['contact2'] = "Contact number must be 10 digits.";
+}
 if (!empty($errors)) {
     $response["errors"] = $errors;
     echo json_encode($response);
