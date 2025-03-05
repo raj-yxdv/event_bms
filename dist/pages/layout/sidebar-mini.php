@@ -28,8 +28,8 @@ $current_page = basename($_SERVER['PHP_SELF']);
         <li class="nav-item <?= ($current_page == 'members.php' || $current_page == 'events.php' || $current_page == 'categories.php') ? 'menu-open' : '' ?>">
           <a href="#" class="nav-link">
             <p>
-              <i class="fa fa-users" aria-hidden="true"></i>
-              Master
+            <i class="fa fa-database" aria-hidden="true"></i>
+            Master
               <i class="nav-arrow bi bi-chevron-right"></i>
             </p>
           </a>
@@ -63,6 +63,17 @@ $current_page = basename($_SERVER['PHP_SELF']);
             </p>
           </a>
         </li>
+        <li class="nav-item">
+          <a href="guest-management.php" class="nav-link">
+            <p>
+            <i class="fa fa-users" aria-hidden="true"></i>
+            Guest Management
+              <!-- <i class="nav-arrow bi bi-chevron-right"></i> -->
+            </p>
+          </a>
+        </li>
+
+        
       </ul>
     </nav>
   </div>

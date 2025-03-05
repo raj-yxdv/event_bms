@@ -15383,6 +15383,39 @@ html.maximized-card {
 .member-name:hover {
   text-decoration: underline; /* Underline on hover */
 }
+.event-invites {
+  cursor: pointer; /* Changes the cursor to a pointer on hover */
+  text-decoration: none; /* No underline by default */
+}
+
+.event-invites:hover {
+  text-decoration: underline; /* Underline on hover */
+}
+#inviteMemberTable tbody tr {
+  position: relative;
+  overflow: hidden;
+}
+
+.family-table {
+  width: 100%; /* Ensure the family table uses the full width of the parent */
+  table-layout: fixed; /* Make sure the table width is fixed and doesn't stretch */
+  margin-left: 50px; /* Adjust margin left for indentation */
+  overflow-x: auto; /* Allow scrolling horizontally if needed */
+  max-width: calc(100% - 50px); /* Prevent family table from overflowing */
+}
+#inviteMemberTable {
+  table-layout: fixed; /* Ensures the table columns have fixed widths */
+  width: 100%; /* Ensure table uses the full width of its container */
+}
+
+.family-table {
+  table-layout: fixed; /* Ensures the family member table has fixed columns */
+}
+.family-wrapper {
+  width: 100%; /* Ensures the wrapper spans the entire width */
+  overflow-x: auto; /* Enables horizontal scroll if content overflows */
+  margin-left: 50px; /* Left margin for the family table */
+}
 
 
 /*# sourceMappingURL=adminlte.css.map */

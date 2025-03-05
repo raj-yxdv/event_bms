@@ -1,7 +1,7 @@
 <?php include 'layout/header.php'; ?>
 
 <main class="app-main">
-<div class="app-content-header">
+    <div class="app-content-header">
         <div class="container-fluid">
             <div class=" row">
                 <div class="col-sm-6">
@@ -70,16 +70,53 @@
             </div>
         </div>
     </div>
+    <div class="modal fade" id="eventModal" tabindex="-1" aria-labelledby="eventModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Event Details</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Invites Members Details</h5>
+                        <button id="downloadSelected" class="btn btn-primary text-end" disabled><i class="fa fa-download"></i></button>
+                    </div>
+                    <div class="table-responsive">
+                        <table id="invitedMembersTable" class="table table-striped table-bordered">
+                            <thead>
+                                <tr>
+                                    <th><input type="checkbox" id="selectAll"></th>
+                                    <th>ID</th>
+                                    <th>Contact Name</th>
+                                    <th>Contact No</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Data will be inserted via AJAX -->
+                            </tbody>
+                        </table>
+
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <!-- Add more buttons if needed -->
+                </div>
+            </div>
+        </div>
+    </div>
 </main>
 
 <?php include 'layout/footer.php'; ?>
-
 <script>
     $(document).ready(function() {
         var $startDate = $("#eventStartDate");
         var $endDate = $("#eventEndDate");
+        var invitedMembersTable;
 
-        // Check if end date is before start date during add
+        // Date validation
         $endDate.on("change", function() {
             if ($endDate.val() < $startDate.val()) {
                 Swal.fire({
@@ -87,83 +124,381 @@
                     text: "End date cannot be before the start date!",
                     icon: "warning"
                 });
-                $endDate.val(""); // Reset end date
+                $endDate.val("");
             }
         });
 
         $('#addEventModal').on('show.bs.modal', function() {
-            // $(this).find('form')[0].reset(); // Reset all input fields
             $('#updateEventButton').hide();
             $('#addEventButton').show();
         });
 
-        // Initialize DataTable
+        // Initialize Events DataTable
         var eventTable = $('#eventTable').DataTable({
-            "ajax": {
-                "url": "../controller/event/get-events.php",
-                "type": "GET",
-                "dataType": "json",
-                "error": function(xhr, status, error) {
-                    console.log("AJAX Error:", xhr.responseText);
+            ajax: {
+                url: "../controller/event/get-events.php",
+                type: "GET",
+                dataType: "json",
+                error: function(xhr, status, error) {
+                    console.error("AJAX Error:", xhr.responseText);
                 }
             },
-            "columns": [{
-                    "data": null,
-                    "render": function(data, type, row, meta) {
-                        return meta.row + 1;
-                    }
+            columns: [{
+                    data: null,
+                    render: (data, type, row, meta) => meta.row + 1
                 },
                 {
-                    "data": "event_name"
+                    data: "event_name",
+                    render: (data, type, row) => `<span class="event-invites" data-id="${row.id}" data-bs-toggle="modal" data-bs-target="#eventModal" style="cursor: pointer;">${data}</span>`
                 },
                 {
-                    "data": "start_date",
-                    "render": function(data, type, row) {
-                        return moment(data).format("DD-MM-YYYY");
-                    }
+                    data: "start_date",
+                    render: data => moment(data).format("DD-MM-YYYY")
                 },
                 {
-                    "data": "end_date",
-                    "render": function(data, type, row) {
-                        return moment(data).format("DD-MM-YYYY");
-                    }
+                    data: "end_date",
+                    render: data => moment(data).format("DD-MM-YYYY")
                 },
                 {
-                    "data": null,
-                    "render": function(data, type, row) {
-                        return `
+                    data: null,
+                    render: (data, type, row) => `
                     <button class="btn btn-warning edit-btn btn-sm" data-id="${row.id}" data-event_name="${row.event_name}" data-start_date="${row.start_date}" data-end_date="${row.end_date}">
                         <i class="fa fa-edit"></i>
                     </button>
                     <button class="btn btn-danger delete-btn btn-sm" data-id="${row.id}">
                         <i class="fa fa-trash"></i>
-                    </button>
-                `;
-                    }
+                    </button>`
                 }
             ],
-            "responsive": true,
-            "processing": true,
-            "language": {
-                "emptyTable": "No events found"
+            responsive: true,
+            processing: true,
+            language: {
+                emptyTable: "No events found"
             }
         });
 
-        // Update Event Starts Here
+        // Handle invited members modal
+        $('#eventTable').on('click', '.event-invites', function() {
+            var eventId = $(this).data('id');
+
+            if ($.fn.DataTable.isDataTable('#invitedMembersTable')) {
+                $('#invitedMembersTable').DataTable().destroy();
+                $('#invitedMembersTable tbody').empty();
+            }
+            $.ajax({
+                url: "../controller/invites/get-invited-members.php",
+                method: "POST",
+                data: {
+                    event_id: eventId
+                },
+                dataType: "json",
+                success: function(data) {
+                    console.log("Received Data:", JSON.stringify(data, null, 2));
+
+                    var counter = 1;
+                    invitedMembersTable = $('#invitedMembersTable').DataTable({
+                        data: data,
+                        columns: [{
+                                data: null,
+                                orderable: false,
+                                render: (data, type, row) => `<input type="checkbox" class="row-check" data-id="${row.id || counter}">`
+                            },
+                            {
+                                data: null,
+                                render: () => counter++
+                            },
+                            {
+                                data: "contact_name",
+                                defaultContent: "N/A"
+                            },
+                            {
+                                data: "contact_no",
+                                defaultContent: "N/A"
+                            },
+                            {
+                                data: null,
+                                orderable: false,
+                                render: () => '<button class="download-member btn btn-sm btn-primary"><i class="fa fa-download"></i></button>'
+                            }
+                        ],
+                        order: [
+                            [1, 'asc']
+                        ],
+                        responsive: true,
+                        language: {
+                            emptyTable: "No data available"
+                        }
+                    });
+
+                    function formatFamilyMembers(data) {
+                        let html = '<table class="table table-bordered" style="margin-left:50px;">';
+                        html += '<thead><tr><th><input type="checkbox" class="family-select-all"></th><th>Name</th><th>Contact</th><th>Action</th></tr></thead><tbody>';
+                        if (data && data.family_members && Array.isArray(data.family_members) && data.family_members.length > 0) {
+                            data.family_members.forEach((member, index) => {
+                                html += `<tr>
+                        <td><input type="checkbox" class="family-check" data-id="${index}"></td>
+                        <td>${member.name || 'N/A'}</td>
+                        <td>${member.contact || 'N/A'}</td>
+                        <td><button class="download-family-member btn btn-sm btn-primary" data-index="${index}"><i class="fa fa-download"></i></button></td>
+                    </tr>`;
+                            });
+                        } else {
+                            html += '<tr><td colspan="4">No family members available</td></tr>';
+                        }
+                        html += '</tbody></table>';
+                        return html;
+                    }
+
+                    function updateDownloadButtonState() {
+                        const anyChecked = $('#invitedMembersTable').find('.row-check:checked, .family-check:checked').length > 0;
+                        $('#downloadSelected').prop('disabled', !anyChecked);
+                    }
+
+                    $('#invitedMembersTable').off('change', '.row-check').on('change', '.row-check', function() {
+                        const $tr = $(this).closest('tr');
+                        const row = invitedMembersTable.row($tr);
+                        const rowData = row.data();
+                        if ($(this).is(':checked')) {
+                            if (!row.child.isShown() && rowData) {
+                                row.child(formatFamilyMembers(rowData)).show();
+                                $tr.next().find('.family-select-all').on('change', function() {
+                                    $(this).closest('table').find('.family-check').prop('checked', $(this).prop('checked'));
+                                    updateDownloadButtonState();
+                                });
+                                $tr.next().find('.family-check').on('change', function() {
+                                    const allChecked = $tr.next().find('.family-check').length === $tr.next().find('.family-check:checked').length;
+                                    $tr.next().find('.family-select-all').prop('checked', allChecked);
+                                    updateDownloadButtonState();
+                                });
+                            }
+                        } else {
+                            row.child.hide();
+                        }
+                        updateDownloadButtonState();
+                    });
+
+                    $('#invitedMembersTable').off('click', '.download-member').on('click', '.download-member', function(e) {
+                        e.preventDefault();
+                        console.log('Primary member download button clicked - Count:', $(this).data('clickCount') || 1);
+                        $(this).data('clickCount', ($(this).data('clickCount') || 0) + 1);
+
+                        const rowData = invitedMembersTable.row($(this).closest('tr')).data();
+                        const childRow = $(this).closest('tr').next();
+                        let selectedFamilyMembers = rowData?.family_members || [];
+                        if (childRow.hasClass('child')) {
+                            const checkedBoxes = childRow.find('.family-check:checked');
+                            if (checkedBoxes.length > 0) {
+                                selectedFamilyMembers = [];
+                                checkedBoxes.each(function() {
+                                    const index = $(this).data('id');
+                                    if (rowData.family_members && rowData.family_members[index]) {
+                                        selectedFamilyMembers.push(rowData.family_members[index]);
+                                    }
+                                });
+                            }
+                        }
+                        const memberData = {
+                            name: rowData?.contact_name || 'N/A',
+                            contact_no: rowData?.contact_no || 'N/A',
+                            family_members: selectedFamilyMembers
+                        };
+                        downloadPDF(memberData, `${rowData?.contact_name || 'Unknown'}_data.pdf`);
+                    });
+
+                    $('#invitedMembersTable').off('click', '.download-family-member').on('click', '.download-family-member', function(e) {
+                        e.preventDefault();
+                        console.log('Family member download button clicked - Count:', $(this).data('clickCount') || 1);
+                        $(this).data('clickCount', ($(this).data('clickCount') || 0) + 1);
+
+                        const $tr = $(this).closest('tr');
+                        const familyMemberIndex = $(this).data('index');
+
+                        let parentRow;
+                        invitedMembersTable.rows().every(function() {
+                            if (this.child.isShown() && this.child().find($tr).length > 0) {
+                                parentRow = this;
+                                return false;
+                            }
+                        });
+
+                        const rowData = parentRow ? parentRow.data() : null;
+
+                        console.log('Parent Row Data:', rowData);
+                        console.log('Family Member Index:', familyMemberIndex);
+
+                        if (rowData && rowData.family_members && rowData.family_members[familyMemberIndex]) {
+                            const familyMember = rowData.family_members[familyMemberIndex];
+                            const memberData = {
+                                name: familyMember.name || 'N/A',
+                                contact_no: familyMember.contact || 'N/A',
+                                primary_member: rowData.contact_name || 'N/A'
+                            };
+                            console.log('PDF Data:', memberData);
+                            downloadPDF(
+                                memberData,
+                                `${familyMember.name || 'Unknown Family Member'}.pdf`
+                            );
+                        } else {
+                            console.error('Invalid family member data or index');
+                        }
+                    });
+
+                    function downloadPDF(data, filename) {
+                        try {
+                            console.log('Attempting to generate PDF with:', data, 'Filename:', filename);
+                            const {
+                                jsPDF
+                            } = window.jspdf;
+                            if (!jsPDF) {
+                                throw new Error('jsPDF library not loaded');
+                            }
+                            const doc = new jsPDF();
+                            doc.setFontSize(18);
+                            doc.text('Member Data', 14, 20);
+
+                            let y = 30;
+                            for (const [key, value] of Object.entries(data)) {
+                                doc.setFontSize(12);
+                                if (key === 'family_members' && Array.isArray(value)) {
+                                    doc.text('Family Members:', 14, y);
+                                    y += 10;
+                                    value.forEach((member, index) => {
+                                        doc.text(`  ${index + 1}. ${member.name || 'N/A'} - ${member.contact || 'N/A'}`, 14, y);
+                                        y += 10;
+                                    });
+                                } else {
+                                    doc.text(`${key.replace(/_/g, ' ')}: ${value || 'N/A'}`, 14, y);
+                                    y += 10;
+                                }
+                            }
+                            doc.save(filename);
+                            console.log('PDF saved successfully:', filename);
+
+                            Swal.fire({
+                                title: "Success!",
+                                text: `PDF "${filename}" downloaded successfully!`,
+                                icon: "success",
+                                timer: 2000,
+                                showConfirmButton: false
+                            });
+                        } catch (error) {
+                            console.error('Error generating PDF:', error);
+                            Swal.fire({
+                                title: "Error!",
+                                text: "Failed to download PDF. Please try again.",
+                                icon: "error"
+                            });
+                        }
+                    }
+
+                    $('#invitedMembersTable').off('change', '#selectAll').on('change', '#selectAll', function() {
+                        const isChecked = $(this).prop('checked');
+                        $('#invitedMembersTable tbody input.row-check').prop('checked', isChecked).each(function() {
+                            const $tr = $(this).closest('tr');
+                            const row = invitedMembersTable.row($tr);
+                            const rowData = row.data();
+
+                            if (isChecked && !row.child.isShown() && rowData) {
+                                row.child(formatFamilyMembers(rowData)).show();
+                                const $childRow = $tr.next();
+                                $childRow.find('.family-check').prop('checked', true);
+                                $childRow.find('.family-select-all').prop('checked', true);
+
+                                $childRow.find('.family-select-all').off('change').on('change', function() {
+                                    $(this).closest('table').find('.family-check').prop('checked', $(this).prop('checked'));
+                                    updateDownloadButtonState();
+                                });
+
+                                $childRow.find('.family-check').off('change').on('change', function() {
+                                    const allChecked = $childRow.find('.family-check').length === $childRow.find('.family-check:checked').length;
+                                    $childRow.find('.family-select-all').prop('checked', allChecked);
+                                    updateDownloadButtonState();
+                                });
+                            } else if (!isChecked && row.child.isShown()) {
+                                row.child.hide();
+                            }
+                        });
+                        updateDownloadButtonState();
+                    });
+
+                    $('#downloadSelected').off('click').on('click', function(e) {
+                        e.preventDefault();
+                        console.log('Download selected button clicked');
+
+                        $('#invitedMembersTable .row-check:checked').each(function() {
+                            const $tr = $(this).closest('tr');
+                            const row = invitedMembersTable.row($tr);
+                            const rowData = row.data();
+
+                            // Primary member PDF
+                            let selectedFamilyMembers = rowData?.family_members || [];
+                            if (row.child.isShown()) {
+                                const checkedBoxes = row.child().find('.family-check:checked');
+                                if (checkedBoxes.length > 0) {
+                                    selectedFamilyMembers = [];
+                                    checkedBoxes.each(function() {
+                                        const index = $(this).data('id');
+                                        if (rowData.family_members && rowData.family_members[index]) {
+                                            selectedFamilyMembers.push(rowData.family_members[index]);
+                                        }
+                                    });
+                                }
+                            }
+
+                            const memberData = {
+                                name: rowData?.contact_name || 'N/A',
+                                contact_no: rowData?.contact_no || 'N/A',
+                                family_members: selectedFamilyMembers
+                            };
+                            downloadPDF(memberData, `${rowData?.contact_name || 'Unknown'}_data.pdf`);
+
+                            // Family member PDFs
+                            if (row.child.isShown()) {
+                                row.child().find('.family-check:checked').each(function() {
+                                    const familyMemberIndex = $(this).data('id');
+                                    const familyMember = rowData.family_members[familyMemberIndex];
+                                    if (familyMember) {
+                                        const familyMemberData = {
+                                            name: familyMember.name || 'N/A',
+                                            contact_no: familyMember.contact || 'N/A',
+                                            primary_member: rowData.contact_name || 'N/A'
+                                        };
+                                        downloadPDF(
+                                            familyMemberData,
+                                            `${familyMember.name || 'Unknown Family Member'}.pdf`
+                                        );
+                                    } else {
+                                        console.error('Family member not found at index:', familyMemberIndex);
+                                    }
+                                });
+                            }
+                        });
+                    });
+
+                    updateDownloadButtonState();
+                },
+                error: function(xhr, status, error) {
+                    console.error("Error fetching data:", error);
+                    Swal.fire({
+                        title: "Error!",
+                        text: "Failed to load invited members",
+                        icon: "error"
+                    });
+                }
+            });
+        });
+
+        // Edit Event Handler (unchanged)
         $('#eventTable').on('click', '.edit-btn', function() {
             var eventId = $(this).data('id');
             var eventName = $(this).data('event_name');
-            var startDate = $(this).data('start_date');
-            var endDate = $(this).data('end_date');
+            var startDate = $(this).data('start_date').split(' ')[0];
+            var endDate = $(this).data('end_date').split(' ')[0];
 
-            var formattedStartDate = startDate.split(' ')[0];
-            var formattedEndDate = endDate.split(' ')[0];
-
-            // Pre-fill form fields
             $('#editEventModal #eventId').val(eventId);
             $('#editEventModal #eventName').val(eventName);
-            $('#editEventModal #eventStartDate').val(formattedStartDate);
-            $('#editEventModal #eventEndDate').val(formattedEndDate);
+            $('#editEventModal #eventStartDate').val(startDate);
+            $('#editEventModal #eventEndDate').val(endDate);
             $('#editEventModal #updateEventButton').show();
             $('#editEventModal #addEventButton').hide();
             $('#editEventModal').modal('show');
@@ -171,8 +506,6 @@
 
         $('#editEventModal #eventForm').submit(function(e) {
             e.preventDefault();
-
-            // Check if end date is before start date during update
             var editStartDate = $('#editEventModal #eventStartDate').val();
             var editEndDate = $('#editEventModal #eventEndDate').val();
 
@@ -182,12 +515,9 @@
                     text: "End date cannot be before the start date!",
                     icon: "warning"
                 });
-                $('#editEventModal #eventEndDate').val(""); // Reset end date
-                return; // Stop form submission
+                $('#editEventModal #eventEndDate').val("");
+                return;
             }
-
-            var formData = $(this).serializeArray();
-            console.log(formData);
 
             $.ajax({
                 url: "../controller/event/update-event.php",
@@ -203,8 +533,8 @@
                             timer: 2000,
                             showConfirmButton: false
                         });
-                        $('#editEventModal').modal('hide'); // Close modal
-                        eventTable.ajax.reload(); // Refresh table
+                        $('#editEventModal').modal('hide');
+                        eventTable.ajax.reload();
                     } else {
                         Swal.fire({
                             title: "Error!",
@@ -213,8 +543,8 @@
                         });
                     }
                 },
-                error: function(xhr, status, error) {
-                    console.log("AJAX Error:", xhr.responseText);
+                error: function(xhr) {
+                    console.error("AJAX Error:", xhr.responseText);
                     Swal.fire({
                         title: "Error!",
                         text: "An error occurred while updating the event.",
@@ -224,10 +554,9 @@
             });
         });
 
-        // Delete Event Starts Here
+        // Delete Event Handler (unchanged)
         $('#eventTable').on('click', '.delete-btn', function() {
             var eventId = $(this).data('id');
-
             Swal.fire({
                 title: "Are you sure?",
                 text: "This action cannot be undone!",
@@ -235,8 +564,7 @@
                 showCancelButton: true,
                 confirmButtonColor: "#d33",
                 cancelButtonColor: "#3085d6",
-                confirmButtonText: "Yes, delete it!",
-                cancelButtonText: "Cancel"
+                confirmButtonText: "Yes, delete it!"
             }).then((result) => {
                 if (result.isConfirmed) {
                     $.ajax({
@@ -255,7 +583,7 @@
                                     timer: 2000,
                                     showConfirmButton: false
                                 });
-                                $('#eventTable').DataTable().ajax.reload();
+                                eventTable.ajax.reload();
                             } else {
                                 Swal.fire({
                                     title: "Error!",
@@ -264,8 +592,8 @@
                                 });
                             }
                         },
-                        error: function(xhr, status, error) {
-                            console.log("AJAX Error:", xhr.responseText);
+                        error: function(xhr) {
+                            console.error("AJAX Error:", xhr.responseText);
                             Swal.fire({
                                 title: "Error!",
                                 text: "An error occurred while deleting the event.",
@@ -277,15 +605,13 @@
             });
         });
 
-        // Add event form submission Starts Here
+        // Add Event Handler (unchanged)
         $("#eventForm").on("submit", function(e) {
             e.preventDefault();
-
             $(".invalid-feedback").empty();
             $(".form-control").removeClass("is-invalid");
 
             var formData = $(this).serialize();
-
             $.ajax({
                 url: '../controller/event/add-event.php',
                 method: 'POST',
@@ -300,19 +626,15 @@
                             timer: 2000,
                             showConfirmButton: false
                         });
-                        $("#eventForm")[0].reset(); // Reset form fields
-                        $("#addEventModal").modal("hide").removeClass("show").css("display", "none");
-                        $(".modal-backdrop").remove(); // Remove modal overlay if stuck
-                        $('#eventTable').DataTable().ajax.reload();
-                        // Refresh page after 3 seconds
-                        setTimeout(function() {}, 3000);
-                    } else {
-                        if (response.errors) {
-                            $.each(response.errors, function(field, message) {
-                                $("#" + field + "Error").text(message);
-                                $("#" + field).addClass("is-invalid");
-                            });
-                        }
+                        $("#eventForm")[0].reset();
+                        $("#addEventModal").modal("hide");
+                        $(".modal-backdrop").remove();
+                        eventTable.ajax.reload();
+                    } else if (response.errors) {
+                        $.each(response.errors, function(field, message) {
+                            $("#" + field + "Error").text(message);
+                            $("#" + field).addClass("is-invalid");
+                        });
                     }
                 },
                 error: function() {
