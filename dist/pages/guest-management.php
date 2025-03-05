@@ -186,7 +186,6 @@
                     break;
             }
         });
-
         // Save Arrival Button Click Handler
         $('#saveArrival').on('click', function() {
             const arrivalId = $('#arrivalId').val();
@@ -201,7 +200,7 @@
                         flightNo: $('#flightNo').val(),
                         flightName: $('#flightName').val(),
                         airport: $('#airport').val(),
-                        air_toa: $('#airTOA').val() 
+                        air_toa: $('#airTOA').val()
                     };
                     break;
                 case 'train':
@@ -209,15 +208,15 @@
                         trainNo: $('#trainNo').val(),
                         trainName: $('#trainName').val(),
                         station: $('#station').val(),
-                        train_toa: $('#trainTOA').val() 
+                        train_toa: $('#trainTOA').val()
                     };
                     break;
                 case 'road':
                     const roadType = $('#roadType').val();
-                    transportDetails.roadType = roadType;
+                    transportDetails.roadType = roadType; // Ensure roadType is included
                     if (roadType === 'bus') {
                         transportDetails = {
-                            ...transportDetails,
+                            ...transportDetails, // Include roadType in the object
                             busNo: $('#busNo').val(),
                             busName: $('#busName').val(),
                             busStop: $('#busStop').val(),
@@ -225,7 +224,8 @@
                         };
                     } else if (roadType === 'self') {
                         transportDetails = {
-                            ...transportDetails
+                            ...transportDetails, // Include roadType in the object
+                            self_toa: $('#selfTOA').val()
                         };
                     }
                     break;
@@ -244,14 +244,14 @@
                     const familyMatch = row.family_members.find(member => String(member.id) === String(arrivalId));
                     if (familyMatch) {
                         isFamilyMember = true;
-                        memberId = row.id; 
-                        familyMemberId = familyMatch.id; 
+                        memberId = row.id;
+                        familyMemberId = familyMatch.id;
                     }
                 }
             });
 
             if (!isFamilyMember) {
-                memberId = arrivalId; 
+                memberId = arrivalId;
                 familyMemberId = null; // Explicitly set to null for main member
             }
 
@@ -283,20 +283,32 @@
                 dataType: 'json',
                 success: function(response) {
                     if (response.success) {
+                        // Show success message with a dynamic title
+                        let message = response.message || 'Arrival data saved successfully!';
                         Swal.fire({
                             icon: 'success',
-                            title: 'Success',
-                            text: 'Arrival data saved successfully!'
-                        }).then(() => {
-                            $("#arrivalModal").modal('hide');
-                            const eventId = $('#eventSelect').val();
-                            if (eventId) loadMembers(eventId);
+                            title: response.message.includes('updated') ? 'Update Success' : 'Save Success',
+                            text: message,
+                            timer: 3000,
+                            timerProgressBar: true,
+                            willClose: () => {
+                                $('#arrivalForm')[0].reset();
+                                $("#arrivalModal").modal('hide');
+                                const eventId = $('#eventSelect').val();
+                                if (eventId) loadMembers(eventId);
+                            }
                         });
-                    } else {
+                    } else if (response.error) {
+                        let errorMessage = response.error || 'An unknown error occurred. Please try again.';
                         Swal.fire({
                             icon: 'error',
                             title: 'Error',
-                            text: response.message || 'Failed to save arrival data.'
+                            text: errorMessage,
+                            timer: 3000,
+                            timerProgressBar: true,
+                            willClose: () => {
+                                $('#arrivalForm')[0].reset();
+                            }
                         });
                     }
                 },
@@ -305,11 +317,199 @@
                     Swal.fire({
                         icon: 'error',
                         title: 'Network Error',
-                        text: 'Failed to save arrival data. Please try again.'
+                        text: 'Failed to save arrival data. Please try again.',
+                        timer: 3000,
+                        timerProgressBar: true,
+                        willClose: () => {
+                            $('#arrivalForm')[0].reset();
+                        }
                     });
                 }
             });
         });
+
+        // Transport Mode Change Handler for Depature
+        $('#departureTransportMode').on('change', function() {
+            const mode = $(this).val();
+            const $detailsContainer = $('#departureTransportDetails'); // Corrected ID
+            $detailsContainer.empty();
+
+            switch (mode) {
+                case 'air':
+                    $detailsContainer.html(`
+                <div class="mb-3"><label for="flightNoDep" class="form-label">Flight Number</label><input type="text" class="form-control" id="flightNoDep" name="flightNoDep" required></div>
+                <div class="mb-3"><label for="flightNameDep" class="form-label">Flight Name</label><input type="text" class="form-control" id="flightNameDep" name="flightNameDep" required></div>
+                <div class="mb-3"><label for="airportDep" class="form-label">Airport</label><input type="text" class="form-control" id="airportDep" name="airportDep" required></div>
+                <div class="mb-3"><label for="airTOD" class="form-label">Time of Departure</label><input type="datetime-local" class="form-control" id="airTOD" name="airTOD" required></div>
+            `);
+                    break;
+                case 'train':
+                    $detailsContainer.html(`
+                <div class="mb-3"><label for="trainNoDep" class="form-label">Train Number</label><input type="text" class="form-control" id="trainNoDep" name="trainNoDep" required></div>
+                <div class="mb-3"><label for="trainNameDep" class="form-label">Train Name</label><input type="text" class="form-control" id="trainNameDep" name="trainNameDep" required></div>
+                <div class="mb-3"><label for="stationDep" class="form-label">Station</label><input type="text" class="form-control" id="stationDep" name="stationDep" required></div>
+                <div class="mb-3"><label for="trainTOD" class="form-label">Time of Departure</label><input type="datetime-local" class="form-control" id="trainTOD" name="trainTOD" required></div>
+            `);
+                    break;
+                case 'road':
+                    $detailsContainer.html(`
+                <div class="mb-3">
+                    <select class="form-control" id="roadTypeDep" name="roadTypeDep">
+                        <option value="">Select Road Transport Type</option>
+                        <option value="bus">Bus</option>
+                        <option value="self">Self</option>
+                    </select>
+                </div>
+                <div id="roadDetailsDep" class="mb-3"></div>
+            `);
+                    $('#roadTypeDep').off('change').on('change', function() {
+                        const roadType = $(this).val();
+                        const $roadDetails = $('#roadDetailsDep');
+                        $roadDetails.empty();
+                        if (roadType === 'bus') {
+                            $roadDetails.html(`
+                        <div class="mb-3"><label for="busNoDep" class="form-label">Bus Number</label><input type="text" class="form-control" id="busNoDep" name="busNoDep" required></div>
+                        <div class="mb-3"><label for="busNameDep" class="form-label">Bus Name</label><input type="text" class="form-control" id="busNameDep" name="busNameDep" required></div>
+                        <div class="mb-3"><label for="busStopDep" class="form-label">Bus Stop</label><input type="text" class="form-control" id="busStopDep" name="busStopDep" required></div>
+                        <div class="mb-3"><label for="busTOD" class="form-label">Time of Departure</label><input type="datetime-local" class="form-control" id="busTOD" name="busTOD" required></div>
+                    `);
+                        } else if (roadType === 'self') {
+                            $roadDetails.html(`
+                        <div class="mb-3"><label for="selfTOD" class="form-label">Time of Departure</label><input type="datetime-local" class="form-control" id="selfTOD" name="selfTOD" required></div>
+                    `);
+                        }
+                    });
+                    break;
+                default:
+                    $detailsContainer.empty();
+                    break;
+            }
+        });
+
+        // Save Departure Button Click Handler
+        $('#saveDeparture').on('click', function() {
+            const departureId = $('#departureId').val();
+            const eventId = $('#eventSelect').val();
+            const transportMode = $('#departureTransportMode').val();
+            const departureNotes = $('#departureNotes').val();
+            let transportDetails = {};
+
+            switch (transportMode) {
+                case 'air':
+                    transportDetails = {
+                        flightNo: $('#flightNoDep').val(),
+                        flightName: $('#flightNameDep').val(),
+                        airport: $('#airportDep').val(),
+                        air_tod: $('#airTOD').val()
+                    };
+                    break;
+                case 'train':
+                    transportDetails = {
+                        trainNo: $('#trainNoDep').val(),
+                        trainName: $('#trainNameDep').val(),
+                        station: $('#stationDep').val(),
+                        train_tod: $('#trainTOD').val()
+                    };
+                    break;
+                case 'road':
+                    const roadType = $('#roadTypeDep').val();
+                    transportDetails.roadType = roadType; // Ensure roadType is added to transportDetails
+                    if (roadType === 'bus') {
+                        transportDetails = {
+                            ...transportDetails,
+                            busNo: $('#busNoDep').val(),
+                            busName: $('#busNameDep').val(),
+                            busStop: $('#busStopDep').val(),
+                            bus_tod: $('#busTOD').val()
+                        };
+                    } else if (roadType === 'self') {
+                        transportDetails = {
+                            ...transportDetails,
+                            self_tod: $('#selfTOD').val()
+                        };
+                    }
+                    break;
+                default:
+                    transportDetails = null;
+            }
+
+            // Determine if it's a family member or main member
+            let isFamilyMember = false;
+            let memberId = null;
+            let familyMemberId = null;
+
+            const allData = table.data().toArray();
+            allData.forEach(row => {
+                if (row.family_members && row.family_members.length > 0) {
+                    const familyMatch = row.family_members.find(member => String(member.id) === String(departureId));
+                    if (familyMatch) {
+                        isFamilyMember = true;
+                        memberId = row.id;
+                        familyMemberId = familyMatch.id;
+                    }
+                }
+            });
+
+            if (!isFamilyMember) {
+                memberId = departureId;
+                familyMemberId = null; // Explicitly set to null for main member
+            }
+
+            console.log('Saving Departure Data:', {
+                departureId: departureId,
+                isFamilyMember: isFamilyMember,
+                memberId: memberId,
+                familyMemberId: familyMemberId,
+                transportMode: transportMode,
+                transportDetails: transportDetails,
+                departureNotes: departureNotes
+            });
+
+            // Prepare data for AJAX
+            const data = {
+                member_id: memberId,
+                family_member_id: familyMemberId,
+                event_id: eventId,
+                transport_mode: transportMode,
+                transport_details: transportDetails ? JSON.stringify(transportDetails) : null,
+                departure_notes: departureNotes // Changed to departure_notes
+            };
+
+            // AJAX call to save data (unchanged)
+            $.ajax({
+                url: '../controller/guest-management/record-departure.php', // Assuming same endpoint handles departure
+                type: 'POST',
+                data: data,
+                dataType: 'json',
+                success: function(response) {
+                    if (response.success) {
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Success',
+                            text: 'Departure data saved successfully!',
+                            timer: 3000,
+                            timerProgressBar: true,
+                            willClose: () => {
+                                // Close the modal and possibly reload members (if needed)
+                                $("#departureModal").modal('hide');
+                                $('#departureForm')[0].reset(); // Reset all standard form fields
+
+                                const eventId = $('#eventSelect').val();
+                                if (eventId) loadMembers(eventId);
+                            }
+                        });
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Error',
+                            text: response.message || 'Failed to save departure data.'
+                        });
+                    }
+                }
+
+            });
+        });
+
         // Load Events
         function loadEvents() {
             $.ajax({
@@ -474,7 +674,9 @@
                         "data": null,
                         "render": function(data) {
                             return '<button class="btn btn-success btn-sm arrival-btn" data-id="' + data.id + '">' +
-                                '<i class="fa fa-sign-in"></i> Arrival</button>';
+                                '<i class="fa fa-sign-in"></i> Arrival</button>' +
+                                ' <button class="btn btn-danger btn-sm departure-btn" data-id="' + data.id + '">' +
+                                '<i class="fa fa-sign-out"></i> Departure</button>';
                         }
                     }
                 ],
@@ -543,9 +745,12 @@
                             <td><input type="checkbox" class="family-check" data-family-id="${member.id}" checked></td>
                             <td>${member.name}</td>
                             <td>${member.contact}</td>
-                            <td>
+                           <td>
                                 <button class="btn btn-success btn-sm arrival-btn" data-id="${member.id}">
                                     <i class="fa fa-sign-in"></i> Arrival
+                                </button>
+                                <button class="btn btn-danger btn-sm departure-btn" data-id="${member.id}">
+                                    <i class="fa fa-sign-out"></i> Departure
                                 </button>
                             </td>
                         </tr>`;
@@ -587,61 +792,315 @@
                     return;
                 }
 
+                // Reset modal
                 $('#arrivalId').val(id);
-                if (isFamilyMember) {
-                    $('#arrivalNotes').val(familyMemberData.arrival_notes || '');
-                    $('#saveArrival').text('Save Arrival');
-                    if (familyMemberData.transport_mode) {
-                        $('#arrivalTransportMode').val(familyMemberData.transport_mode).trigger('change');
-                        setTimeout(() => populateTransportDetails(familyMemberData.transport_mode, familyMemberData.transport_details), 100);
-                    } else {
-                        $('#arrivalTransportMode').val('');
-                        $('#transportDetails').empty();
-                    }
-                } else {
-                    $('#arrivalNotes').val(rowData.arrival_notes || '');
-                    $('#saveArrival').text('Save Arrival');
-                    if (rowData.transport_mode) {
-                        $('#arrivalTransportMode').val(rowData.transport_mode).trigger('change');
-                        setTimeout(() => populateTransportDetails(rowData.transport_mode, rowData.transport_details), 100);
-                    } else {
-                        $('#arrivalTransportMode').val('');
-                        $('#transportDetails').empty();
-                    }
-                }
+                $('#arrivalTransportMode').val('');
+                $('#transportDetails').empty();
+                $('#arrivalNotes').val('');
 
-                $("#arrivalModal").modal('show');
+                // Get eventId inside the click handler
+                const eventId = $('#eventSelect').val();
+
+                $.ajax({
+                    url: '../controller/guest-management/get-arrival-and-depature-data.php', // Replace with your actual endpoint
+                    method: 'POST',
+                    data: {
+                        member_id: isFamilyMember ? rowData.id : id,
+                        family_member_id: isFamilyMember ? id : null,
+                        event_id: eventId // Pass the eventId here
+                    },
+                    success: function(response) {
+                        if (response.success && response.data) {
+                            const arrivalData = response.data;
+                            console.log("arrivalData", arrivalData);
+
+                            // Populate basic fields
+                            $('#arrivalId').val(id);
+                            $('#arrivalNotes').val(arrivalData.arrival_notes || '');
+                            $('#saveArrival').text('Update Arrival');
+
+                            // Set transport mode
+                            if (arrivalData.arrival_transport_mode) {
+                                $('#arrivalTransportMode').val(arrivalData.arrival_transport_mode);
+                                $('#arrivalTransportMode').trigger('change');
+                                populateArrivalTransportDetails(arrivalData.arrival_transport_mode, arrivalData);
+                            }
+                        } else {
+                            // No existing data - use default values from rowData
+                            if (isFamilyMember) {
+                                $('#arrivalNotes').val(familyMemberData.arrival_notes || '');
+                                if (familyMemberData.transport_mode) {
+                                    $('#arrivalTransportMode')
+                                        .val(familyMemberData.transport_mode)
+                                        .trigger('change');
+                                    setTimeout(() => populateArrivalTransportDetails(
+                                        familyMemberData.transport_mode,
+                                        familyMemberData
+                                    ), 100);
+                                }
+                            } else {
+                                $('#arrivalNotes').val(rowData.arrival_notes || '');
+                                if (rowData.transport_mode) {
+                                    $('#arrivalTransportMode')
+                                        .val(rowData.transport_mode)
+                                        .trigger('change');
+                                    setTimeout(() => populateArrivalTransportDetails(
+                                        rowData.transport_mode,
+                                        rowData
+                                    ), 100);
+                                }
+                            }
+                            $('#saveArrival').text('Save Arrival');
+                        }
+
+                        // Show the modal after all the data is populated
+                        $("#arrivalModal").modal('show');
+                    },
+                    error: function(xhr, status, error) {
+                        console.error('Error checking arrival data:', error);
+                        $("#arrivalModal").modal('show'); // Show modal even if API fails
+                    }
+                });
+
+
+
             });
 
-            function populateTransportDetails(mode, details) {
-                if (!details) return;
+            function populateArrivalTransportDetails(transportMode, arrivalData) {
+                console.log("transportMode", transportMode);
+                console.log("arrivalData", arrivalData);
 
-                switch (mode) {
+                const $detailsContainer = $('#transportDetails');
+                $detailsContainer.empty(); // Clear existing fields
+
+                switch (transportMode) {
                     case 'air':
-                        $('#flightNo').val(details.flightNo || '');
-                        $('#flightName').val(details.flightName || '');
-                        $('#airport').val(details.airport || '');
-                        $('#airTOA').val(details.airTOA?.slice(0, 16) || '');
+                        // Fill in air transport details
+                        $detailsContainer.html(`
+                        <div class="mb-3"><label for="flightNo" class="form-label">Flight Number</label><input type="text" class="form-control" id="flightNo" name="flightNo" value="${arrivalData.arrival_flight_no || ''}" required></div>
+                        <div class="mb-3"><label for="flightName" class="form-label">Flight Name</label><input type="text" class="form-control" id="flightName" name="flightName" value="${arrivalData.arrival_flight_name || ''}" required></div>
+                        <div class="mb-3"><label for="airport" class="form-label">Airport</label><input type="text" class="form-control" id="airport" name="airport" value="${arrivalData.arrival_airport || ''}" required></div>
+                        <div class="mb-3"><label for="airTOA" class="form-label">Time of Arrival</label><input type="datetime-local" class="form-control" id="airTOA" name="airTOA" value="${arrivalData.arrival_air_toa ? arrivalData.arrival_air_toa.replace(' ', 'T') : ''}" required></div>
+                    `);
                         break;
+
                     case 'train':
-                        $('#trainNo').val(details.trainNo || '');
-                        $('#trainName').val(details.trainName || '');
-                        $('#station').val(details.station || '');
-                        $('#trainTOA').val(details.trainTOA?.slice(0, 16) || '');
+                        // Fill in train transport details
+                        $detailsContainer.html(`
+                        <div class="mb-3"><label for="trainNo" class="form-label">Train Number</label><input type="text" class="form-control" id="trainNo" name="trainNo" value="${arrivalData.arrival_train_no || ''}" required></div>
+                        <div class="mb-3"><label for="trainName" class="form-label">Train Name</label><input type="text" class="form-control" id="trainName" name="trainName" value="${arrivalData.arrival_train_name || ''}" required></div>
+                        <div class="mb-3"><label for="station" class="form-label">Station</label><input type="text" class="form-control" id="station" name="station" value="${arrivalData.arrival_station || ''}" required></div>
+                        <div class="mb-3"><label for="trainTOA" class="form-label">Time of Arrival</label><input type="datetime-local" class="form-control" id="trainTOA" name="trainTOA" value="${arrivalData.arrival_train_toa ? arrivalData.arrival_train_toa.replace(' ', 'T') : ''}" required></div>
+                    `);
                         break;
+
                     case 'road':
-                        $('#roadType').val(details.roadType || '').trigger('change');
-                        if (details.roadType === 'bus') {
-                            $('#busNo').val(details.busNo || '');
-                            $('#busName').val(details.busName || '');
-                            $('#busStop').val(details.busStop || '');
-                            $('#busTOA').val(details.busTOA?.slice(0, 16) || '');
-                        } else if (details.roadType === 'self') {
-                            $('#selfTOA').val(details.selfTOA?.slice(0, 16) || '');
+                        // Fill in road transport details (bus or self)
+                        $detailsContainer.html(`
+                        <div class="mb-3">
+                            <select class="form-control" id="roadType" name="roadType" value="${arrivalData.arrival_road_type || ''}">
+                                <option value="">Select Road Transport Type</option>
+                                <option value="bus" ${arrivalData.arrival_road_type === 'bus' ? 'selected' : ''}>Bus</option>
+                                <option value="self" ${arrivalData.arrival_road_type === 'self' ? 'selected' : ''}>Self</option>
+                            </select>
+                        </div>
+                        <div id="roadDetails" class="mb-3"></div>
+                    `);
+
+                        // Trigger change to populate road details if needed
+                        $('#roadType').trigger('change');
+
+                        // If road type is 'self', pre-fill the self arrival time
+                        if (arrivalData.arrival_road_type === 'self') {
+                            $('#roadDetails').html(`
+                            <div class="mb-3"><label for="selfTOA" class="form-label">Time of Arrival</label><input type="datetime-local" class="form-control" id="selfTOA" name="selfTOA" value="${arrivalData.arrival_toa ? arrivalData.arrival_toa.replace(' ', 'T') : ''}" required></div>
+                        `);
+                        } else if (arrivalData.arrival_road_type === 'bus') {
+                            $('#roadDetails').html(`
+                            <div class="mb-3"><label for="busNo" class="form-label">Bus Number</label><input type="text" class="form-control" id="busNo" name="busNo" value="${arrivalData.arrival_bus_no || ''}" required></div>
+                            <div class="mb-3"><label for="busName" class="form-label">Bus Name</label><input type="text" class="form-control" id="busName" name="busName" value="${arrivalData.arrival_bus_name || ''}" required></div>
+                            <div class="mb-3"><label for="busStop" class="form-label">Bus Stop</label><input type="text" class="form-control" id="busStop" name="busStop" value="${arrivalData.arrival_bus_stop || ''}" required></div>
+                            <div class="mb-3"><label for="busTOA" class="form-label">Time of Arrival</label><input type="datetime-local" class="form-control" id="busTOA" name="busTOA" value="${arrivalData.arrival_bus_toa ? arrivalData.arrival_bus_toa.replace(' ', 'T') : ''}" required></div>
+                        `);
                         }
+                        break;
+
+                    default:
+                        $detailsContainer.empty();
                         break;
                 }
             }
+
+
+
+
+
+
+            $('#inviteMemberTable').off('click', '.departure-btn').on('click', '.departure-btn', function() {
+                if (!table) return;
+
+                const id = $(this).data('id');
+                let rowData = table.data().toArray().find(row => row.id == id);
+                let isFamilyMember = false;
+                let familyMemberData = null;
+
+                if (!rowData) {
+                    table.data().toArray().forEach(row => {
+                        if (row.family_members) {
+                            const familyMatch = row.family_members.find(member => member.id == id);
+                            if (familyMatch) {
+                                rowData = row;
+                                familyMemberData = familyMatch;
+                                isFamilyMember = true;
+                            }
+                        }
+                    });
+                }
+
+                if (!rowData) {
+                    console.error('Row data not found for ID:', id);
+                    return;
+                }
+
+                // Reset modal
+                $('#departureId').val(id);
+                $('#departureTransportMode').val('');
+                $('#departureTransportDetails').empty();
+                $('#departureNotes').val('');
+
+                const eventId = $('#eventSelect').val();
+
+                $.ajax({
+                    url: '../controller/guest-management/get-arrival-and-depature-data.php',
+                    method: 'POST',
+                    data: {
+                        member_id: isFamilyMember ? rowData.id : id,
+                        family_member_id: isFamilyMember ? id : null,
+                        event_id: eventId
+                    },
+                    success: function(response) {
+                        if (response.success && response.data) {
+                            const departureData = response.data;
+                            console.log("departureData", departureData);
+
+                            $('#departureId').val(id);
+                            $('#departureNotes').val(departureData.departure_notes || '');
+                            $('#saveDeparture').text('Update Departure');
+
+                            if (departureData.departure_transport_mode) {
+                                $('#departureTransportMode').val(departureData.departure_transport_mode);
+                                $('#departureTransportMode').trigger('change');
+                                populateDepartureTransportDetails(departureData.departure_transport_mode, departureData);
+                            }
+                        } else {
+                            if (isFamilyMember) {
+                                $('#departureNotes').val(familyMemberData.departure_notes || '');
+                                if (familyMemberData.transport_mode) {
+                                    $('#departureTransportMode')
+                                        .val(familyMemberData.transport_mode)
+                                        .trigger('change');
+                                    setTimeout(() => populateDepartureTransportDetails(
+                                        familyMemberData.transport_mode,
+                                        familyMemberData
+                                    ), 100);
+                                }
+                            } else {
+                                $('#departureNotes').val(rowData.departure_notes || '');
+                                if (rowData.transport_mode) {
+                                    $('#departureTransportMode')
+                                        .val(rowData.transport_mode)
+                                        .trigger('change');
+                                    setTimeout(() => populateDepartureTransportDetails(
+                                        rowData.transport_mode,
+                                        rowData
+                                    ), 100);
+                                }
+                            }
+                            $('#saveDeparture').text('Save Departure');
+                        }
+
+                        $("#departureModal").modal('show');
+                    },
+                    error: function(xhr, status, error) {
+                        console.error('Error checking departure data:', error);
+                        $("#departureModal").modal('show');
+                    }
+                });
+            });
+
+            function populateDepartureTransportDetails(transportMode, departureData) {
+                console.log("transportMode", transportMode);
+                console.log("departureData", departureData);
+
+                const $detailsContainer = $('#departureTransportDetails');
+                $detailsContainer.empty(); // Clear existing fields
+
+                switch (transportMode) {
+                    case 'air':
+                        // Fill in air transport details
+                        $detailsContainer.html(`
+                <div class="mb-3"><label for="flightNoDep" class="form-label">Flight Number</label><input type="text" class="form-control" id="flightNoDep" name="flightNoDep" value="${departureData.departure_flight_no || ''}" required></div>
+                <div class="mb-3"><label for="flightNameDep" class="form-label">Flight Name</label><input type="text" class="form-control" id="flightNameDep" name="flightNameDep" value="${departureData.departure_flight_name || ''}" required></div>
+                <div class="mb-3"><label for="airportDep" class="form-label">Airport</label><input type="text" class="form-control" id="airportDep" name="airportDep" value="${departureData.departure_airport || ''}" required></div>
+                <div class="mb-3"><label for="airTOD" class="form-label">Time of Departure</label><input type="datetime-local" class="form-control" id="airTOD" name="airTOD" value="${departureData.departure_air_tod ? departureData.departure_air_tod.replace(' ', 'T') : ''}" required></div>
+            `);
+                        break;
+
+                    case 'train':
+                        // Fill in train transport details
+                        $detailsContainer.html(`
+                <div class="mb-3"><label for="trainNoDep" class="form-label">Train Number</label><input type="text" class="form-control" id="trainNoDep" name="trainNoDep" value="${departureData.departure_train_no || ''}" required></div>
+                <div class="mb-3"><label for="trainNameDep" class="form-label">Train Name</label><input type="text" class="form-control" id="trainNameDep" name="trainNameDep" value="${departureData.departure_train_name || ''}" required></div>
+                <div class="mb-3"><label for="stationDep" class="form-label">Station</label><input type="text" class="form-control" id="stationDep" name="stationDep" value="${departureData.departure_station || ''}" required></div>
+                <div class="mb-3"><label for="trainTOD" class="form-label">Time of Departure</label><input type="datetime-local" class="form-control" id="trainTOD" name="trainTOD" value="${departureData.departure_train_tod ? departureData.departure_train_tod.replace(' ', 'T') : ''}" required></div>
+            `);
+                        break;
+
+                    case 'road':
+                        // Fill in road transport details (bus or self)
+                        $detailsContainer.html(`
+                <div class="mb-3">
+                    <select class="form-control" id="roadTypeDep" name="roadTypeDep">
+                        <option value="">Select Road Transport Type</option>
+                        <option value="bus" ${departureData.departure_road_type === 'bus' ? 'selected' : ''}>Bus</option>
+                        <option value="self" ${departureData.departure_road_type === 'self' ? 'selected' : ''}>Self</option>
+                    </select>
+                </div>
+                <div id="roadDetailsDep" class="mb-3"></div>
+            `);
+
+                        // Trigger change to populate road details if needed
+                        $('#roadTypeDep').off('change').on('change', function() {
+                            const roadType = $(this).val();
+                            const $roadDetails = $('#roadDetailsDep');
+                            $roadDetails.empty();
+
+                            if (roadType === 'bus' || departureData.departure_road_type === 'bus') {
+                                $roadDetails.html(`
+                        <div class="mb-3"><label for="busNoDep" class="form-label">Bus Number</label><input type="text" class="form-control" id="busNoDep" name="busNoDep" value="${departureData.departure_bus_no || ''}" required></div>
+                        <div class="mb-3"><label for="busNameDep" class="form-label">Bus Name</label><input type="text" class="form-control" id="busNameDep" name="busNameDep" value="${departureData.departure_bus_name || ''}" required></div>
+                        <div class="mb-3"><label for="busStopDep" class="form-label">Bus Stop</label><input type="text" class="form-control" id="busStopDep" name="busStopDep" value="${departureData.departure_bus_stop || ''}" required></div>
+                        <div class="mb-3"><label for="busTOD" class="form-label">Time of Departure</label><input type="datetime-local" class="form-control" id="busTOD" name="busTOD" value="${departureData.departure_bus_tod ? departureData.departure_bus_tod.replace(' ', 'T') : ''}" required></div>
+                    `);
+                            } else if (roadType === 'self' || departureData.departure_road_type === 'self') {
+                                $roadDetails.html(`
+                        <div class="mb-3"><label for="selfTOD" class="form-label">Time of Departure</label><input type="datetime-local" class="form-control" id="selfTOD" name="selfTOD" value="${departureData.departure_tod ? departureData.departure_tod.replace(' ', 'T') : ''}" required></div>
+                    `);
+                            }
+                        });
+
+                        // Trigger the change event if there's pre-existing data
+                        if (departureData.departure_road_type) {
+                            $('#roadTypeDep').trigger('change');
+                        }
+                        break;
+
+                    default:
+                        $detailsContainer.empty();
+                        break;
+                }
+            }
+
         }
 
         // Event Selection Change

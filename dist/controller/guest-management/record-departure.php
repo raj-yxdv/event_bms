@@ -1,174 +1,164 @@
 <?php
-header('Content-Type: application/json');
 require_once(__DIR__ . '/../../db/db-config.php');
+// print_r($_POST);exit;
+// Get POST data with corrected keys
+$event_id = $_POST['event_id'];
+$member_id = $_POST['member_id'] ?? null;
+$family_member_id = $_POST['family_member_id'] ?? null;
+$departure_notes = $_POST['departure_notes'] ?? '';  // Departure notes
+$transport_mode = $_POST['transport_mode'] ?? '';
+$transport_details_json = $_POST['transport_details'] ?? null;
 
-try {
-    // Get POST data
-    $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
-    $event_id = filter_input(INPUT_POST, 'event_id', FILTER_VALIDATE_INT);
-    $departure_time = filter_input(INPUT_POST, 'departure_time', FILTER_SANITIZE_STRING);
-    $notes = filter_input(INPUT_POST, 'notes', FILTER_SANITIZE_STRING);
-    $transport_mode = filter_input(INPUT_POST, 'transport_mode', FILTER_SANITIZE_STRING);
-    $transport_details_raw = filter_input(INPUT_POST, 'transport_details', FILTER_SANITIZE_STRING);
-    $transport_details = $transport_details_raw ? json_decode($transport_details_raw, true) : null;
+// Validate required fields
+if (empty($event_id) && (empty($member_id) || empty($family_member_id))) {
+    die(json_encode(['error' => 'Missing Data fields']));
+}
 
-    // Validate required fields
-    if (!$id || !$event_id) {
-        throw new Exception('Missing required fields: id or event_id');
-    }
-    if ($departure_time === null) {
-        throw new Exception('Departure time is required');
-    }
+// Decode transport details if provided
+$transport_details = json_decode($transport_details_json, true);
 
-    // Determine if this is a guest or family member
-    $isFamilyMember = strpos((string)$id, '-') !== false; // Cast to string to handle integer IDs
-    $member_id = $isFamilyMember ? null : $id;
-    $family_member_id = $isFamilyMember ? $id : null;
+// Departure transport fields (initially set to null)
+$departure_flight_no = $departure_flight_name = $departure_airport = $departure_air_tod = null;
+$departure_train_no = $departure_train_name = $departure_station = $departure_train_tod = null;
+$departure_road_type = $departure_bus_no = $departure_bus_name = $departure_bus_stop = $departure_bus_tod = $departure_self_toa = null;
 
-    // Prepare transport-specific fields
-    $road_type = $flight_no = $flight_name = $airport = $flight_tod = null;
-    $train_no = $train_name = $station = $train_tod = null;
-    $bus_no = $bus_name = $bus_stop = $bus_tod = $self_tod = null;
-
-    if ($transport_mode && is_array($transport_details)) {
-        switch ($transport_mode) {
-            case 'air':
-                $flight_no = $transport_details['flightNo'] ?? null;
-                $flight_name = $transport_details['flightName'] ?? null;
-                $airport = $transport_details['airport'] ?? null;
-                $flight_tod = $transport_details['airTOD'] ?? null; // Match frontend key
-                break;
-            case 'train':
-                $train_no = $transport_details['trainNo'] ?? null;
-                $train_name = $transport_details['trainName'] ?? null;
-                $station = $transport_details['station'] ?? null;
-                $train_tod = $transport_details['trainTOD'] ?? null; // Match frontend key
-                break;
-            case 'road':
-                $road_type = $transport_details['roadType'] ?? null;
-                if ($road_type === 'bus') {
-                    $bus_no = $transport_details['busNo'] ?? null;
-                    $bus_name = $transport_details['busName'] ?? null;
-                    $bus_stop = $transport_details['busStop'] ?? null;
-                    $bus_tod = $transport_details['busTOD'] ?? null; // Match frontend key
-                } elseif ($road_type === 'self') {
-                    $self_tod = $transport_details['selfTOD'] ?? null; // Match frontend key
-                }
-                break;
-            default:
-                throw new Exception('Invalid transport mode provided');
+switch ($transport_mode) {
+    case 'air':
+        if (is_array($transport_details)) {
+            // Departure data
+            $departure_flight_no = $transport_details['flightNo'] ?? null;
+            $departure_flight_name = $transport_details['flightName'] ?? null;
+            $departure_airport = $transport_details['airport'] ?? null;
+            $departure_air_tod = $transport_details['air_tod'] ?? null;
         }
-    }
+        break;
+    case 'train':
+        if (is_array($transport_details)) {
+            // Departure data
+            $departure_train_no = $transport_details['trainNo'] ?? null;
+            $departure_train_name = $transport_details['trainName'] ?? null;
+            $departure_station = $transport_details['station'] ?? null;
+            $departure_train_tod = $transport_details['train_tod'] ?? null;  // Correctly set departure_train_tod
+        }
+        break;
+    case 'road':
+        if (is_array($transport_details)) {
+            // Departure data
+            $departure_road_type = $transport_details['roadType'] ?? null;
+            if ($departure_road_type === 'bus' || isset($transport_details['busNo'])) {
+                $departure_bus_no = $transport_details['busNo'] ?? null;
+                $departure_bus_name = $transport_details['busName'] ?? null;
+                $departure_bus_stop = $transport_details['busStop'] ?? null;
+                $departure_bus_tod = $transport_details['bus_tod'] ?? null;
+            } elseif ($departure_road_type === 'self' || isset($transport_details['self_tod'])) {
+                $departure_self_toa = $transport_details['self_tod'] ?? null;
+            }
+        }
+        break;
+}
 
-    // Check if record exists
-    $checkSql = "SELECT id FROM guest_management WHERE (member_id = :member_id OR family_member_id = :family_member_id) AND event_id = :event_id";
-    $checkStmt = $conn->prepare($checkSql);
-    $checkStmt->execute([
-        ':member_id' => $member_id,
-        ':family_member_id' => $family_member_id,
-        ':event_id' => $event_id
-    ]);
-    $existingId = $checkStmt->fetchColumn();
+// Check for existing entry before inserting or updating
+$check_query = "SELECT id FROM guest_management WHERE event_id = ? AND ((member_id = ? AND family_member_id IS NULL) OR (family_member_id = ?))";
+$check_stmt = $conn->prepare($check_query);
+$check_stmt->bind_param("iii", $event_id, $member_id, $family_member_id);
+$check_stmt->execute();
+$check_stmt->store_result();
 
-    if ($existingId) {
-        // Update existing record
-        $sql = "
-            UPDATE guest_management 
-            SET 
-                departure_time = :departure_time,
-                departure_notes = :notes,
-                transport_mode = :transport_mode,
-                road_type = :road_type,
-                flight_no = :flight_no,
-                flight_name = :flight_name,
-                airport = :airport,
-                flight_tod = :flight_tod,
-                train_no = :train_no,
-                train_name = :train_name,
-                station = :station,
-                train_tod = :train_tod,
-                bus_no = :bus_no,
-                bus_name = :bus_name,
-                bus_stop = :bus_stop,
-                bus_tod = :bus_tod,
-                self_tod = :self_tod
-            WHERE id = :id
-        ";
-        $stmt = $conn->prepare($sql);
-        $stmt->execute([
-            ':departure_time' => $departure_time,
-            ':notes' => $notes ?: null,
-            ':transport_mode' => $transport_mode ?: null,
-            ':road_type' => $road_type,
-            ':flight_no' => $flight_no,
-            ':flight_name' => $flight_name,
-            ':airport' => $airport,
-            ':flight_tod' => $flight_tod,
-            ':train_no' => $train_no,
-            ':train_name' => $train_name,
-            ':station' => $station,
-            ':train_tod' => $train_tod,
-            ':bus_no' => $bus_no,
-            ':bus_name' => $bus_name,
-            ':bus_stop' => $bus_stop,
-            ':bus_tod' => $bus_tod,
-            ':self_tod' => $self_tod,
-            ':id' => $existingId
+if ($check_stmt->num_rows > 0) {
+    // Data exists, so update the existing record
+    $check_stmt->bind_result($existing_id);
+    $check_stmt->fetch();
+
+    $update_query = "UPDATE guest_management SET 
+        departure_notes = ?, departure_transport_mode = ?, 
+        departure_flight_no = ?, departure_flight_name = ?, departure_airport = ?, departure_air_tod = ?, 
+        departure_train_no = ?, departure_train_name = ?, departure_station = ?, departure_train_tod = ?, 
+        departure_road_type = ?, departure_bus_no = ?, departure_bus_name = ?, departure_bus_stop = ?, departure_bus_tod = ?, departure_tod = ?
+        WHERE id = ?";
+
+    $update_stmt = $conn->prepare($update_query);
+    $update_stmt->bind_param(
+        "ssssssssssssssssi",
+        $departure_notes,
+        $transport_mode,
+        $departure_flight_no,
+        $departure_flight_name,
+        $departure_airport,
+        $departure_air_tod,
+        $departure_train_no,
+        $departure_train_name,
+        $departure_station,
+        $departure_train_tod,   // Correctly include departure_train_tod
+        $departure_road_type,
+        $departure_bus_no,
+        $departure_bus_name,
+        $departure_bus_stop,
+        $departure_bus_tod,
+        $departure_self_toa,
+        $existing_id
+    );
+
+    if ($update_stmt->execute()) {
+        echo json_encode([
+            'success' => true,
+            'message' => 'Departure data updated successfully',
+            'id' => $existing_id
         ]);
     } else {
-        // Insert new record
-        $sql = "
-            INSERT INTO guest_management (
-                member_id, family_member_id, event_id, departure_time, departure_notes, 
-                transport_mode, road_type, flight_no, flight_name, airport, flight_tod,
-                train_no, train_name, station, train_tod, bus_no, bus_name, bus_stop, bus_tod, self_tod
-            ) VALUES (
-                :member_id, :family_member_id, :event_id, :departure_time, :notes,
-                :transport_mode, :road_type, :flight_no, :flight_name, :airport, :flight_tod,
-                :train_no, :train_name, :station, :train_tod, :bus_no, :bus_name, :bus_stop, :bus_tod, :self_tod
-            )
-        ";
-        $stmt = $conn->prepare($sql);
-        $stmt->execute([
-            ':member_id' => $member_id,
-            ':family_member_id' => $family_member_id,
-            ':event_id' => $event_id,
-            ':departure_time' => $departure_time,
-            ':notes' => $notes ?: null,
-            ':transport_mode' => $transport_mode ?: null,
-            ':road_type' => $road_type,
-            ':flight_no' => $flight_no,
-            ':flight_name' => $flight_name,
-            ':airport' => $airport,
-            ':flight_tod' => $flight_tod,
-            ':train_no' => $train_no,
-            ':train_name' => $train_name,
-            ':station' => $station,
-            ':train_tod' => $train_tod,
-            ':bus_no' => $bus_no,
-            ':bus_name' => $bus_name,
-            ':bus_stop' => $bus_stop,
-            ':bus_tod' => $bus_tod,
-            ':self_tod' => $self_tod
+        echo json_encode([
+            'error' => 'Failed to update departure data: ' . $conn->error
         ]);
     }
 
-    echo json_encode([
-        'success' => true,
-        'message' => $existingId ? 'Departure updated successfully' : 'Departure recorded successfully'
-    ]);
+    $update_stmt->close();
+} else {
+    // No existing data, insert new record
+    $insert_query = "INSERT INTO guest_management (
+        event_id, member_id, family_member_id, departure_notes, departure_transport_mode,
+        departure_flight_no, departure_flight_name, departure_airport, departure_air_tod,
+        departure_train_no, departure_train_name, departure_station, departure_train_tod,
+        departure_road_type, departure_bus_no, departure_bus_name, departure_bus_stop, departure_bus_tod, departure_tod
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
-} catch (PDOException $e) {
-    http_response_code(500);
-    echo json_encode([
-        'success' => false,
-        'error' => 'Database error: ' . $e->getMessage()
-    ]);
-} catch (Exception $e) {
-    http_response_code(400);
-    echo json_encode([
-        'success' => false,
-        'error' => $e->getMessage()
-    ]);
+    $insert_stmt = $conn->prepare($insert_query);
+    $insert_stmt->bind_param(
+        "iiissssssssssssssss",  // Ensure this matches the number of params
+        $event_id,
+        $member_id,
+        $family_member_id,
+        $departure_notes,
+        $transport_mode,
+        $departure_flight_no,
+        $departure_flight_name,
+        $departure_airport,
+        $departure_air_tod,
+        $departure_train_no,
+        $departure_train_name,
+        $departure_station,
+        $departure_train_tod,  // Correctly include departure_train_tod
+        $departure_road_type,
+        $departure_bus_no,
+        $departure_bus_name,
+        $departure_bus_stop,
+        $departure_bus_tod,
+        $departure_self_toa
+    );
+
+    if ($insert_stmt->execute()) {
+        $new_id = $conn->insert_id;
+        echo json_encode([
+            'success' => true,
+            'message' => 'Departure data saved successfully',
+            'id' => $new_id
+        ]);
+    } else {
+        echo json_encode([
+            'error' => 'Failed to save departure data: ' . $conn->error
+        ]);
+    }
+
+    $insert_stmt->close();
 }
-?>
+
+$check_stmt->close();
+$conn->close();

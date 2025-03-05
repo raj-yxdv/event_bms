@@ -145,12 +145,12 @@
           <!--end::Small Box Widget 4-->
         </div>
         <!--end::Col-->
-      </div>
+      <!-- </div> -->
       <!--end::Row-->
       <!--begin::Row-->
-      <div class="row">
+      <!-- <div class="row"> -->
         <!-- Start col -->
-        <div class="col-lg-7 connectedSortable">
+        <!-- <div class="col-lg-7 connectedSortable">
           <div class="card mb-4">
             <div class="card-header">
               <h3 class="card-title">Sales Value</h3>
@@ -158,11 +158,11 @@
             <div class="card-body">
               <div id="revenue-chart"></div>
             </div>
-          </div>
+          </div> -->
           <!-- /.card -->
           <!-- DIRECT CHAT -->
-          <div class="card direct-chat direct-chat-primary mb-4">
-            <div class="card-header">
+          <!-- <div class="card direct-chat direct-chat-primary mb-4"> -->
+            <!-- <div class="card-header">
               <h3 class="card-title">Direct Chat</h3>
               <div class="card-tools">
                 <span title="3 New Messages" class="badge text-bg-primary"> 3 </span>
@@ -181,83 +181,83 @@
                   <i class="bi bi-x-lg"></i>
                 </button>
               </div>
-            </div>
+            </div> -->
             <!-- /.card-header -->
-            <div class="card-body">
+            <!-- <div class="card-body"> -->
               <!-- Conversations are loaded here -->
-              <div class="direct-chat-messages">
+              <!-- <div class="direct-chat-messages"> -->
                 <!-- Message. Default to the start -->
-                <div class="direct-chat-msg">
+                <!-- <div class="direct-chat-msg">
                   <div class="direct-chat-infos clearfix">
                     <span class="direct-chat-name float-start"> <?php echo "Welcome, " . $_SESSION['username']; ?> </span>
                     <span class="direct-chat-timestamp float-end"> <? date("d-m-y") ?> </span>
-                  </div>
+                  </div> -->
                   <!-- /.direct-chat-infos -->
-                  <img
+                  <!-- <img
                     class="direct-chat-img"
                     src="../../dist/assets/img/user1-128x128.jpg"
-                    alt="message user image" />
+                    alt="message user image" /> -->
                   <!-- /.direct-chat-img -->
-                  <div class="direct-chat-text">
+                  <!-- <div class="direct-chat-text">
                     Is this template really for free? That's unbelievable!
-                  </div>
+                  </div> -->
                   <!-- /.direct-chat-text -->
-                </div>
+                <!-- </div> -->
                 <!-- /.direct-chat-msg -->
                 <!-- Message to the end -->
-                <div class="direct-chat-msg end">
+                <!-- <div class="direct-chat-msg end">
                   <div class="direct-chat-infos clearfix">
                     <span class="direct-chat-name float-end"> Sarah Bullock </span>
                     <span class="direct-chat-timestamp float-start"> 23 Jan 2:05 pm </span>
-                  </div>
+                  </div> -->
                   <!-- /.direct-chat-infos -->
-                  <img
+                  <!-- <img
                     class="direct-chat-img"
                     src="../../dist/assets/img/user3-128x128.jpg"
-                    alt="message user image" />
+                    alt="message user image" /> -->
                   <!-- /.direct-chat-img -->
-                  <div class="direct-chat-text">You better believe it!</div>
+                  <!-- <div class="direct-chat-text">You better believe it!</div> -->
                   <!-- /.direct-chat-text -->
-                </div>
+                <!-- </div> -->
                 <!-- /.direct-chat-msg -->
                 <!-- Message. Default to the start -->
-                <div class="direct-chat-msg">
+                <!-- <div class="direct-chat-msg">
                   <div class="direct-chat-infos clearfix">
                     <span class="direct-chat-name float-start"> <?php echo "Welcome, " . $_SESSION['username']; ?> </span>
                     <span class="direct-chat-timestamp float-end"> 23 Jan 5:37 pm </span>
-                  </div>
+                  </div> -->
                   <!-- /.direct-chat-infos -->
-                  <img
+                  <!-- <img
                     class="direct-chat-img"
                     src="../../dist/assets/img/user1-128x128.jpg"
-                    alt="message user image" />
+                    alt="message user image" /> -->
                   <!-- /.direct-chat-img -->
-                  <div class="direct-chat-text">
+                  <!-- <div class="direct-chat-text">
                     Working with AdminLTE on a great new app! Wanna join?
-                  </div>
+                  </div> -->
                   <!-- /.direct-chat-text -->
-                </div>
+                <!-- </div> -->
                 <!-- /.direct-chat-msg -->
                 <!-- Message to the end -->
-                <div class="direct-chat-msg end">
+                <!-- <div class="direct-chat-msg end">
                   <div class="direct-chat-infos clearfix">
                     <span class="direct-chat-name float-end"> Sarah Bullock </span>
                     <span class="direct-chat-timestamp float-start"> 23 Jan 6:10 pm </span>
-                  </div>
+                  </div> -->
                   <!-- /.direct-chat-infos -->
-                  <img
+                  <!-- <img
                     class="direct-chat-img"
                     src="../../dist/assets/img/user3-128x128.jpg"
-                    alt="message user image" />
+                    alt="message user image" /> -->
                   <!-- /.direct-chat-img -->
-                  <div class="direct-chat-text">I would love to.</div>
+                  <!-- <div class="direct-chat-text">I would love to.</div> -->
                   <!-- /.direct-chat-text -->
-                </div>
+                <!-- </div> -->
                 <!-- /.direct-chat-msg -->
-              </div>
+              <!-- </div> -->
               <!-- /.direct-chat-messages-->
               <!-- Contacts are loaded here -->
-              <div class="direct-chat-contacts">
+              <!-- <div class="direct-chat-contacts">
                 <ul class="contacts-list">
                   <li>
                     <a href="#">
@@ -271,12 +271,12 @@
                           <small class="contacts-list-date float-end"> 2/28/2023 </small>
                         </span>
                         <span class="contacts-list-msg"> How have you been? I was... </span>
-                      </div>
+                      </div> -->
                       <!-- /.contacts-list-info -->
-                    </a>
-                  </li>
+                    <!-- </a>
+                  </li> -->
                   <!-- End Contact Item -->
-                  <li>
+                  <!-- <li>
                     <a href="#">
                       <img
                         class="contacts-list-img"
@@ -288,13 +288,13 @@
                           <small class="contacts-list-date float-end"> 2/23/2023 </small>
                         </span>
                         <span class="contacts-list-msg"> I will be waiting for... </span>
-                      </div>
+                      </div> -->
                       <!-- /.contacts-list-info -->
-                    </a>
-                  </li>
+                    <!-- </a>
+                  </li> -->
                   <!-- End Contact Item -->
-                  <li>
-                    <a href="#">
+                  <!-- <li> -->
+                    <!-- <a href="#">
                       <img
                         class="contacts-list-img"
                         src="../../dist/assets/img/user3-128x128.jpg"
@@ -305,12 +305,12 @@
                           <small class="contacts-list-date float-end"> 2/20/2023 </small>
                         </span>
                         <span class="contacts-list-msg"> I'll call you back at... </span>
-                      </div>
+                      </div> -->
                       <!-- /.contacts-list-info -->
-                    </a>
-                  </li>
+                    <!-- </a>
+                  </li> -->
                   <!-- End Contact Item -->
-                  <li>
+                  <!-- <li>
                     <a href="#">
                       <img
                         class="contacts-list-img"
@@ -322,12 +322,12 @@
                           <small class="contacts-list-date float-end"> 2/10/2023 </small>
                         </span>
                         <span class="contacts-list-msg"> Where is your new... </span>
-                      </div>
+                      </div> -->
                       <!-- /.contacts-list-info -->
-                    </a>
-                  </li>
+                    <!-- </a>
+                  </li> -->
                   <!-- End Contact Item -->
-                  <li>
+                  <!-- <li>
                     <a href="#">
                       <img
                         class="contacts-list-img"
@@ -339,12 +339,12 @@
                           <small class="contacts-list-date float-end"> 1/27/2023 </small>
                         </span>
                         <span class="contacts-list-msg"> Can I take a look at... </span>
-                      </div>
+                      </div> -->
                       <!-- /.contacts-list-info -->
-                    </a>
-                  </li>
+                    <!-- </a> -->
+                  <!-- </li> -->
                   <!-- End Contact Item -->
-                  <li>
+                  <!-- <li>
                     <a href="#">
                       <img
                         class="contacts-list-img"
@@ -356,18 +356,18 @@
                           <small class="contacts-list-date float-end"> 1/4/2023 </small>
                         </span>
                         <span class="contacts-list-msg"> Never mind I found... </span>
-                      </div>
+                      </div> -->
                       <!-- /.contacts-list-info -->
-                    </a>
-                  </li>
+                    <!-- </a> -->
+                  <!-- </li> -->
                   <!-- End Contact Item -->
-                </ul>
+                <!-- </ul> -->
                 <!-- /.contacts-list -->
-              </div>
+              <!-- </div> -->
               <!-- /.direct-chat-pane -->
-            </div>
+            <!-- </div> -->
             <!-- /.card-body -->
-            <div class="card-footer">
+            <!-- <div class="card-footer">
               <form action="#" method="post">
                 <div class="input-group">
                   <input
@@ -380,16 +380,16 @@
                   </span>
                 </div>
               </form>
-            </div>
+            </div> -->
             <!-- /.card-footer-->
           </div>
           <!-- /.direct-chat -->
         </div>
         <!-- /.Start col -->
         <!-- Start col -->
-        <div class="col-lg-5 connectedSortable">
-          <div class="card text-white bg-primary bg-gradient border-primary mb-4">
-            <div class="card-header border-0">
+        <!-- <div class="col-lg-5 connectedSortable"> -->
+          <!-- <div class="card text-white bg-primary bg-gradient border-primary mb-4"> -->
+            <!-- <div class="card-header border-0">
               <h3 class="card-title">Sales Value</h3>
               <div class="card-tools">
                 <button
@@ -400,13 +400,13 @@
                   <i data-lte-icon="collapse" class="bi bi-dash-lg"></i>
                 </button>
               </div>
-            </div>
-            <div class="card-body">
+            </div> -->
+            <!-- <div class="card-body">
               <div id="world-map" style="height: 220px"></div>
-            </div>
-            <div class="card-footer border-0">
+            </div> -->
+            <!-- <div class="card-footer border-0"> -->
               <!--begin::Row-->
-              <div class="row">
+              <!-- <div class="row">
                 <div class="col-4 text-center">
                   <div id="sparkline-1" class="text-dark"></div>
                   <div class="text-white">Visitors</div>
@@ -419,11 +419,11 @@
                   <div id="sparkline-3" class="text-dark"></div>
                   <div class="text-white">Sales</div>
                 </div>
-              </div>
+              </div> -->
               <!--end::Row-->
-            </div>
+            <!-- </div>
           </div>
-        </div>
+        </div> -->
         <!-- /.Start col -->
       </div>
       <!-- /.row (main row) -->
