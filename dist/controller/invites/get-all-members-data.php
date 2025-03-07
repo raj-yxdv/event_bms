@@ -1,6 +1,5 @@
 <?php
 require_once(__DIR__ . '/../../db/db-config.php');
-// session_start();
 
 header("Content-Type: application/json");
 
@@ -18,7 +17,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         LEFT JOIN states ON members.state_id = states.id 
         LEFT JOIN categories ON members.category_id = categories.id
         LEFT JOIN sub_categories ON members.sub_category_id = sub_categories.id
-        LEFT JOIN family_members ON members.id = family_members.member_id";
+        LEFT JOIN family_members ON members.id = family_members.member_id
+        WHERE members.is_deleted != 'Y'";
+        
 
     $stmt = $conn->prepare($sql);
     if (!$stmt) {

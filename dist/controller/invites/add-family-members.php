@@ -19,7 +19,7 @@ try {
     // Start transaction
     $conn->begin_transaction();
 
-    // First, insert family members if any
+    // Insert family members if any
     if (!empty($familyMembers)) {
         $stmt = $conn->prepare("INSERT INTO family_members (member_id, name, mobile_no) VALUES (?, ?, ?)");
         
@@ -44,12 +44,21 @@ try {
     }
     $updateStmt->close();
 
+    // Fetch the updated family members list
+    $fetchStmt = $conn->prepare("SELECT id, name, mobile_no AS contact FROM family_members WHERE member_id = ?");
+    $fetchStmt->bind_param("s", $memberId);
+    $fetchStmt->execute();
+    $result = $fetchStmt->get_result();
+    $familyMembersList = $result->fetch_all(MYSQLI_ASSOC);
+    $fetchStmt->close();
+
     // Commit transaction
     $conn->commit();
 
     echo json_encode([
         'status' => 'success',
-        'message' => 'Family members added and count updated successfully'
+        'message' => 'Family members added and count updated successfully',
+        'family_members' => $familyMembersList
     ]);
 
 } catch (Exception $e) {
@@ -63,3 +72,4 @@ try {
 } finally {
     $conn->close();
 }
+?>

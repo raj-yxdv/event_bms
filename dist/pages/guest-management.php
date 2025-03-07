@@ -28,6 +28,9 @@
     <div id="noEventSelectedMessage" style="text-align: center; font-size: 18px; color: gray;">
         Please select an event to get event details.
     </div>
+    <div id="noMembersInvitedMessage" style="display: none; text-align: center; font-size: 18px; color: gray;">
+        Members are not yet invited to this event.
+    </div>
     <div class="table-responsive" style="display: none;" id="tableContainer">
         <table id="inviteMemberTable" class="table table-striped table-bordered">
             <thead>
@@ -296,6 +299,7 @@
                                 $("#arrivalModal").modal('hide');
                                 const eventId = $('#eventSelect').val();
                                 if (eventId) loadMembers(eventId);
+                                location.reload();
                             }
                         });
                     } else if (response.error) {
@@ -496,6 +500,7 @@
 
                                 const eventId = $('#eventSelect').val();
                                 if (eventId) loadMembers(eventId);
+                                location.reload();
                             }
                         });
                     } else {
@@ -556,6 +561,7 @@
             if (!event_id) {
                 $('#tableContainer').hide();
                 $('#noEventSelectedMessage').show();
+                $('#noMembersInvitedMessage').hide(); // Hide the new message when no event is selected
                 if (table) {
                     table.clear().destroy();
                     table = null;
@@ -571,6 +577,7 @@
                 },
                 dataType: 'json',
                 success: function(response) {
+                    console.log('Get Guests Response for event_id ' + event_id + ':', response);
                     $('#inviteMemberTable').removeClass('loading');
                     if (Array.isArray(response) && response.length > 0) {
                         let processedData = processMemberData(response);
@@ -580,15 +587,15 @@
                         initializeTable(processedData);
                         $('#tableContainer').show();
                         $('#noEventSelectedMessage').hide();
+                        $('#noMembersInvitedMessage').hide();
                     } else {
-                        console.error('Error fetching data:', response.error || 'No data returned');
                         if (table) {
                             table.clear().destroy();
                             table = null;
                         }
-                        initializeTable([]);
                         $('#tableContainer').hide();
-                        $('#noEventSelectedMessage').show();
+                        $('#noEventSelectedMessage').hide();
+                        $('#noMembersInvitedMessage').show();
                     }
                 },
                 error: function(xhr, status, error) {
@@ -600,6 +607,7 @@
                     }
                     $('#tableContainer').hide();
                     $('#noEventSelectedMessage').show();
+                    $('#noMembersInvitedMessage').hide(); // Hide custom message on error
                     Swal.fire({
                         icon: 'error',
                         title: 'Network Error',
@@ -676,7 +684,9 @@
                             return '<button class="btn btn-success btn-sm arrival-btn" data-id="' + data.id + '">' +
                                 '<i class="fa fa-sign-in"></i> Arrival</button>' +
                                 ' <button class="btn btn-danger btn-sm departure-btn" data-id="' + data.id + '">' +
-                                '<i class="fa fa-sign-out"></i> Departure</button>';
+                                '<i class="fa fa-sign-out"></i> Departure</button>' +
+                                ' <button class="btn btn-warning btn-sm mt-1 uninvite-btn " data-id="' + data.id + '">' +
+                                '<i class="fa fa-ban"></i> Uninvite</button>';
                         }
                     }
                 ],
@@ -742,18 +752,21 @@
                 if (data.family_members.length > 0) {
                     data.family_members.forEach(function(member) {
                         html += `<tr>
-                            <td><input type="checkbox" class="family-check" data-family-id="${member.id}" checked></td>
-                            <td>${member.name}</td>
-                            <td>${member.contact}</td>
-                           <td>
-                                <button class="btn btn-success btn-sm arrival-btn" data-id="${member.id}">
-                                    <i class="fa fa-sign-in"></i> Arrival
-                                </button>
-                                <button class="btn btn-danger btn-sm departure-btn" data-id="${member.id}">
-                                    <i class="fa fa-sign-out"></i> Departure
-                                </button>
-                            </td>
-                        </tr>`;
+                <td><input type="checkbox" class="family-check" data-family-id="${member.id}" checked></td>
+                <td>${member.name}</td>
+                <td>${member.contact}</td>
+                <td>
+                    <button class="btn btn-success btn-sm arrival-btn" data-id="${member.id}">
+                        <i class="fa fa-sign-in"></i> Arrival
+                    </button>
+                    <button class="btn btn-danger btn-sm departure-btn" data-id="${member.id}">
+                        <i class="fa fa-sign-out"></i> Departure
+                    </button>
+                    <button class="btn btn-warning btn-sm mt-1 uninvite-btn" data-id="${member.id}">
+                        <i class="fa fa-ban"></i> Uninvite
+                    </button>
+                </td>
+            </tr>`;
                     });
                 } else {
                     html += `<tr><td colspan="4">No family members available</td></tr>`;
@@ -761,7 +774,6 @@
                 html += '</tbody></table>';
                 return html;
             }
-
             $('#inviteMemberTable tbody').off('change', '.row-check').on('change', '.row-check', handlers.rowCheck);
             $(document).off('change', '.select-all-family').on('change', '.select-all-family', handlers.selectAllFamily);
             $(document).off('change', '.family-check').on('change', '.family-check', handlers.familyCheck);
@@ -931,11 +943,6 @@
                 }
             }
 
-
-
-
-
-
             $('#inviteMemberTable').off('click', '.departure-btn').on('click', '.departure-btn', function() {
                 if (!table) return;
 
@@ -1039,35 +1046,35 @@
                     case 'air':
                         // Fill in air transport details
                         $detailsContainer.html(`
-                <div class="mb-3"><label for="flightNoDep" class="form-label">Flight Number</label><input type="text" class="form-control" id="flightNoDep" name="flightNoDep" value="${departureData.departure_flight_no || ''}" required></div>
-                <div class="mb-3"><label for="flightNameDep" class="form-label">Flight Name</label><input type="text" class="form-control" id="flightNameDep" name="flightNameDep" value="${departureData.departure_flight_name || ''}" required></div>
-                <div class="mb-3"><label for="airportDep" class="form-label">Airport</label><input type="text" class="form-control" id="airportDep" name="airportDep" value="${departureData.departure_airport || ''}" required></div>
-                <div class="mb-3"><label for="airTOD" class="form-label">Time of Departure</label><input type="datetime-local" class="form-control" id="airTOD" name="airTOD" value="${departureData.departure_air_tod ? departureData.departure_air_tod.replace(' ', 'T') : ''}" required></div>
-            `);
+                        <div class="mb-3"><label for="flightNoDep" class="form-label">Flight Number</label><input type="text" class="form-control" id="flightNoDep" name="flightNoDep" value="${departureData.departure_flight_no || ''}" required></div>
+                        <div class="mb-3"><label for="flightNameDep" class="form-label">Flight Name</label><input type="text" class="form-control" id="flightNameDep" name="flightNameDep" value="${departureData.departure_flight_name || ''}" required></div>
+                        <div class="mb-3"><label for="airportDep" class="form-label">Airport</label><input type="text" class="form-control" id="airportDep" name="airportDep" value="${departureData.departure_airport || ''}" required></div>
+                        <div class="mb-3"><label for="airTOD" class="form-label">Time of Departure</label><input type="datetime-local" class="form-control" id="airTOD" name="airTOD" value="${departureData.departure_air_tod ? departureData.departure_air_tod.replace(' ', 'T') : ''}" required></div>
+                    `);
                         break;
 
                     case 'train':
                         // Fill in train transport details
                         $detailsContainer.html(`
-                <div class="mb-3"><label for="trainNoDep" class="form-label">Train Number</label><input type="text" class="form-control" id="trainNoDep" name="trainNoDep" value="${departureData.departure_train_no || ''}" required></div>
-                <div class="mb-3"><label for="trainNameDep" class="form-label">Train Name</label><input type="text" class="form-control" id="trainNameDep" name="trainNameDep" value="${departureData.departure_train_name || ''}" required></div>
-                <div class="mb-3"><label for="stationDep" class="form-label">Station</label><input type="text" class="form-control" id="stationDep" name="stationDep" value="${departureData.departure_station || ''}" required></div>
-                <div class="mb-3"><label for="trainTOD" class="form-label">Time of Departure</label><input type="datetime-local" class="form-control" id="trainTOD" name="trainTOD" value="${departureData.departure_train_tod ? departureData.departure_train_tod.replace(' ', 'T') : ''}" required></div>
-            `);
+                            <div class="mb-3"><label for="trainNoDep" class="form-label">Train Number</label><input type="text" class="form-control" id="trainNoDep" name="trainNoDep" value="${departureData.departure_train_no || ''}" required></div>
+                            <div class="mb-3"><label for="trainNameDep" class="form-label">Train Name</label><input type="text" class="form-control" id="trainNameDep" name="trainNameDep" value="${departureData.departure_train_name || ''}" required></div>
+                            <div class="mb-3"><label for="stationDep" class="form-label">Station</label><input type="text" class="form-control" id="stationDep" name="stationDep" value="${departureData.departure_station || ''}" required></div>
+                            <div class="mb-3"><label for="trainTOD" class="form-label">Time of Departure</label><input type="datetime-local" class="form-control" id="trainTOD" name="trainTOD" value="${departureData.departure_train_tod ? departureData.departure_train_tod.replace(' ', 'T') : ''}" required></div>
+                        `);
                         break;
 
                     case 'road':
                         // Fill in road transport details (bus or self)
                         $detailsContainer.html(`
-                <div class="mb-3">
-                    <select class="form-control" id="roadTypeDep" name="roadTypeDep">
-                        <option value="">Select Road Transport Type</option>
-                        <option value="bus" ${departureData.departure_road_type === 'bus' ? 'selected' : ''}>Bus</option>
-                        <option value="self" ${departureData.departure_road_type === 'self' ? 'selected' : ''}>Self</option>
-                    </select>
-                </div>
-                <div id="roadDetailsDep" class="mb-3"></div>
-            `);
+                            <div class="mb-3">
+                                <select class="form-control" id="roadTypeDep" name="roadTypeDep">
+                                    <option value="">Select Road Transport Type</option>
+                                    <option value="bus" ${departureData.departure_road_type === 'bus' ? 'selected' : ''}>Bus</option>
+                                    <option value="self" ${departureData.departure_road_type === 'self' ? 'selected' : ''}>Self</option>
+                                </select>
+                            </div>
+                            <div id="roadDetailsDep" class="mb-3"></div>
+                        `);
 
                         // Trigger change to populate road details if needed
                         $('#roadTypeDep').off('change').on('change', function() {
@@ -1077,15 +1084,15 @@
 
                             if (roadType === 'bus' || departureData.departure_road_type === 'bus') {
                                 $roadDetails.html(`
-                        <div class="mb-3"><label for="busNoDep" class="form-label">Bus Number</label><input type="text" class="form-control" id="busNoDep" name="busNoDep" value="${departureData.departure_bus_no || ''}" required></div>
-                        <div class="mb-3"><label for="busNameDep" class="form-label">Bus Name</label><input type="text" class="form-control" id="busNameDep" name="busNameDep" value="${departureData.departure_bus_name || ''}" required></div>
-                        <div class="mb-3"><label for="busStopDep" class="form-label">Bus Stop</label><input type="text" class="form-control" id="busStopDep" name="busStopDep" value="${departureData.departure_bus_stop || ''}" required></div>
-                        <div class="mb-3"><label for="busTOD" class="form-label">Time of Departure</label><input type="datetime-local" class="form-control" id="busTOD" name="busTOD" value="${departureData.departure_bus_tod ? departureData.departure_bus_tod.replace(' ', 'T') : ''}" required></div>
-                    `);
+                                <div class="mb-3"><label for="busNoDep" class="form-label">Bus Number</label><input type="text" class="form-control" id="busNoDep" name="busNoDep" value="${departureData.departure_bus_no || ''}" required></div>
+                                <div class="mb-3"><label for="busNameDep" class="form-label">Bus Name</label><input type="text" class="form-control" id="busNameDep" name="busNameDep" value="${departureData.departure_bus_name || ''}" required></div>
+                                <div class="mb-3"><label for="busStopDep" class="form-label">Bus Stop</label><input type="text" class="form-control" id="busStopDep" name="busStopDep" value="${departureData.departure_bus_stop || ''}" required></div>
+                                <div class="mb-3"><label for="busTOD" class="form-label">Time of Departure</label><input type="datetime-local" class="form-control" id="busTOD" name="busTOD" value="${departureData.departure_bus_tod ? departureData.departure_bus_tod.replace(' ', 'T') : ''}" required></div>
+                            `);
                             } else if (roadType === 'self' || departureData.departure_road_type === 'self') {
                                 $roadDetails.html(`
-                        <div class="mb-3"><label for="selfTOD" class="form-label">Time of Departure</label><input type="datetime-local" class="form-control" id="selfTOD" name="selfTOD" value="${departureData.departure_tod ? departureData.departure_tod.replace(' ', 'T') : ''}" required></div>
-                    `);
+                                <div class="mb-3"><label for="selfTOD" class="form-label">Time of Departure</label><input type="datetime-local" class="form-control" id="selfTOD" name="selfTOD" value="${departureData.departure_tod ? departureData.departure_tod.replace(' ', 'T') : ''}" required></div>
+                            `);
                             }
                         });
 
@@ -1101,6 +1108,122 @@
                 }
             }
 
+            $('#inviteMemberTable').off('click', '.uninvite-btn').on('click', '.uninvite-btn', function() {
+                if (!table) return;
+
+                const id = $(this).data('id');
+                const eventId = $('#eventSelect').val();
+                let rowData = table.data().toArray().find(row => row.id == id);
+                let isFamilyMember = false;
+                let familyMemberData = null;
+                let rowIndex = -1;
+
+                // Check if it's a family member
+                if (!rowData) {
+                    table.data().toArray().forEach((row, index) => {
+                        if (row.family_members) {
+                            const familyMatch = row.family_members.find(member => member.id == id);
+                            if (familyMatch) {
+                                rowData = row;
+                                familyMemberData = familyMatch;
+                                isFamilyMember = true;
+                                rowIndex = index; // Store the index of the parent row
+                            }
+                        }
+                    });
+                } else {
+                    rowIndex = table.row($(this).closest('tr')).index(); // Get index for main member
+                }
+
+                if (!rowData || !eventId) {
+                    console.error('Row data or event ID not found:', {
+                        id,
+                        eventId
+                    });
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error',
+                        text: 'Unable to process uninvite request. Please try again.'
+                    });
+                    return;
+                }
+
+                // Prepare confirmation message
+                const name = isFamilyMember ? familyMemberData.name : rowData.contact_name;
+                Swal.fire({
+                    title: 'Confirm Uninvite',
+                    text: `Are you sure you want to uninvite ${name}?`,
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#d33',
+                    cancelButtonColor: '#3085d6',
+                    confirmButtonText: 'Yes, Uninvite',
+                    cancelButtonText: 'No, Cancel'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        // Prepare data for AJAX
+                        const data = {
+                            event_id: eventId,
+                            member_id: isFamilyMember ? rowData.id : id,
+                            family_member_id: isFamilyMember ? id : null
+                        };
+
+                        $.ajax({
+                            url: '../controller/guest-management/uninvite-member.php',
+                            type: 'POST',
+                            data: data,
+                            dataType: 'json',
+                            success: function(response) {
+                                if (response.success) {
+                                    Swal.fire({
+                                        icon: 'success',
+                                        title: 'Uninvited',
+                                        text: `${name} has been successfully uninvited!`,
+                                        timer: 2000,
+                                        timerProgressBar: true
+                                    }).then(() => {
+                                        // Update the table
+                                        if (isFamilyMember) {
+                                            // Remove family member from rowData
+                                            rowData.family_members = rowData.family_members.filter(member => member.id !== id);
+                                            const row = table.row(rowIndex); // Use stored row index
+                                            if (row.child.isShown()) {
+                                                row.child(formatFamilyMembers(rowData, rowIndex)).show();
+                                            }
+                                            if (rowData.family_members.length === 0) {
+                                                row.child.hide();
+                                            }
+                                        } else {
+                                            // Remove the entire row for main member
+                                            table.row(rowIndex).remove().draw();
+                                        }
+
+                                        // If table is empty after removal, show appropriate message
+                                        if (table.data().length === 0) {
+                                            $('#tableContainer').hide();
+                                            $('#noMembersInvitedMessage').show();
+                                        }
+                                    });
+                                } else {
+                                    Swal.fire({
+                                        icon: 'error',
+                                        title: 'Error',
+                                        text: response.message || 'Failed to uninvite. Please try again.'
+                                    });
+                                }
+                            },
+                            error: function(xhr, status, error) {
+                                console.error('AJAX error:', error);
+                                Swal.fire({
+                                    icon: 'error',
+                                    title: 'Network Error',
+                                    text: 'Failed to uninvite. Please check your connection and try again.'
+                                });
+                            }
+                        });
+                    }
+                });
+            });
         }
 
         // Event Selection Change

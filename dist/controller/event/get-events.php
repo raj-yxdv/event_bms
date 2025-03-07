@@ -4,8 +4,7 @@ require_once(__DIR__ . '/../../db/db-config.php');
 
 header("Content-Type: application/json");
 
-// print_r("hello");exit;
-$sql = "SELECT id, event_name, start_date, end_date FROM events ORDER BY start_date DESC";
+$sql = "SELECT id, event_name, start_date, end_date FROM events WHERE is_deleted != 'Y' ORDER BY start_date DESC";
 $result = $conn->query($sql);
 
 $data = [];

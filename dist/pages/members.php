@@ -12,7 +12,7 @@ if (isset($_SESSION['alert'])) {
 <main class="app-main">
     <div class="app-content-header">
         <div class="container-fluid">
-            <div class=" row">
+            <div class="row">
                 <div class="col-sm-6">
                     <h1 class="mb-0 mx-3">Manage</h1>
                 </div>
@@ -65,7 +65,6 @@ if (isset($_SESSION['alert'])) {
     </div>
 
     <!-- View Member Details Modal -->
-    <!-- View Member Details Modal -->
     <div class="modal fade" id="viewMember" tabindex="-1" aria-labelledby="viewMemberLabel" aria-hidden="true">
         <div class="modal-dialog modal-lg">
             <div class="modal-content" id="memberDetails">
@@ -105,7 +104,6 @@ if (isset($_SESSION['alert'])) {
                 $members = mysqli_fetch_all($result, MYSQLI_ASSOC);
                 $srNo = 1;
                 foreach ($members as $member) {
-                    // echo "<pre>";print_r($member['category_name']);
                     $full_name = trim("{$member['first_name']} {$member['middle_name']} {$member['last_name']}");
                     $mobile = !empty($member['mobile_2']) ? "{$member['mobile_1']}/{$member['mobile_2']}" : $member['mobile_1'];
                     $email = !empty($member['email']) ? $member['email'] : 'N/A';
@@ -120,7 +118,6 @@ if (isset($_SESSION['alert'])) {
                             <td>{$member['city_name']}</td>
                             <td>{$member['name']}</td>
                             <td>
-                                
                                 <button type='button' class='btn btn-sm btn-warning' onclick='editMember({$member['member_id']})'><i class='fa fa-edit'></i></button>
                                 <button class='btn btn-sm btn-danger' onclick='deleteMember({$member['member_id']})'><i class='fa fa-trash'></i></button>
                             </td>
@@ -132,7 +129,6 @@ if (isset($_SESSION['alert'])) {
         </table>
     </div>
 </main>
-<!-- <button type='button' class='btn btn-sm btn-info' onclick='viewMember({$member['member_id']})'><i class='fa fa-eye'></i></button> -->
 <?php include 'layout/footer.php'; ?>
 
 <script>
@@ -205,6 +201,38 @@ if (isset($_SESSION['alert'])) {
             let selectedSubcategoryData = $(this).find(':selected').data('subcategory');
             console.log('Full subcategory data:', selectedSubcategoryData);
         });
+
+        // Reset Add Member Modal on Close
+        $('#addmember').on('hidden.bs.modal', function() {
+            $(this).find('form')[0].reset();
+            $('#subCategory_id').empty();
+            $('#subCategory_id').append('<option value="">Select Sub Category</option>');
+            $('#addmember #familyFieldsContainer').empty();
+            $('#addmember #family_count').val('');
+            // Clear validation states
+            $(this).find('.is-invalid').removeClass('is-invalid');
+            $(this).find('.invalid-feedback').remove();
+        });
+
+        // Reset Edit Member Modal on Close
+        $('#editMember').on('hidden.bs.modal', function() {
+            $(this).find('form')[0].reset();
+            $('#editMember #subCategory_id').empty();
+            $('#editMember #subCategory_id').append('<option value="">Select Sub Category</option>');
+            $('#editMember #familyFieldsContainer').empty();
+            $('#editMember #family_count').val('');
+            $('#editMember #memberid').val('');
+            $('#editMember #updateMemberButton').hide();
+            $('#editMember #addMemberButton').show();
+            // Clear validation states
+            $(this).find('.is-invalid').removeClass('is-invalid');
+            $(this).find('.invalid-feedback').remove();
+        });
+
+        // Reset View Member Modal on Close
+        $('#viewMember').on('hidden.bs.modal', function() {
+            $('#memberDetails').empty();
+        });
     });
 
     // View Member Function
@@ -231,9 +259,7 @@ if (isset($_SESSION['alert'])) {
                         return;
                     }
 
-                    // Extract main member details (first row)
                     let member = memberData[0];
-
                     console.log("Member data:", member);
 
                     let detailsHtml = `
@@ -289,8 +315,6 @@ if (isset($_SESSION['alert'])) {
                             </div>
                         </div>`;
 
-                    // Process family members and display them in the same format as Personal Information
-                    // Process family members and display only Name and Mobile No.
                     let familyMembers = memberData.filter(fm => fm.family_member_id !== null);
                     if (familyMembers.length > 0) {
                         detailsHtml += `
@@ -299,7 +323,6 @@ if (isset($_SESSION['alert'])) {
                                         <h6 class="text-muted mb-3 border-bottom pb-2">Family Members</h6>
                                     </div>
                             `;
-
                         familyMembers.forEach(fm => {
                             detailsHtml += `
                             <div class="col-md-12">
@@ -313,12 +336,8 @@ if (isset($_SESSION['alert'])) {
                                 </div>
                             </div>`;
                         });
-
-                        // Closing the row div after the loop
                         detailsHtml += `</div>`;
                     }
-
-
 
                     detailsHtml += `
                     </div>
@@ -347,7 +366,6 @@ if (isset($_SESSION['alert'])) {
         });
     }
 
-
     // Edit Member Function
     function editMember(id) {
         $.ajax({
@@ -372,16 +390,12 @@ if (isset($_SESSION['alert'])) {
                         return;
                     }
 
-                    // Extract the first row (since `members.id` is unique)
                     let member = memberData[0];
-
                     console.log("Member data:", member);
 
-                    // Reset form
                     $('#editMember').find('form')[0].reset();
                     $('#editMember #familyFieldsContainer').empty();
 
-                    // Fill basic form fields
                     $('#editMember #memberid').val(member.id);
                     $('#editMember #firstName').val(member.first_name);
                     $('#editMember #middleName').val(member.middle_name);
@@ -400,7 +414,6 @@ if (isset($_SESSION['alert'])) {
                     $('#editMember #state_id').val(member.state_id);
                     $('#editMember #pincode').val(member.pincode);
 
-                    // Load subcategories
                     let $subCategory = $('#editMember #subCategory_id');
                     $subCategory.empty();
                     $subCategory.append('<option value="">Select Sub Category</option>');
@@ -433,7 +446,6 @@ if (isset($_SESSION['alert'])) {
                         });
                     }
 
-                    // Process family members
                     let familyMembers = memberData.filter(fm => fm.family_member_id !== null);
                     let familyCount = familyMembers.length;
                     $('#editMember #family_count').val(familyCount);
@@ -459,7 +471,6 @@ if (isset($_SESSION['alert'])) {
                         });
                     }
 
-                    // Show modal
                     $('#editMember #updateMemberButton').show();
                     $('#editMember #addMemberButton').hide();
                     $('#editMember').modal('show');
@@ -482,15 +493,18 @@ if (isset($_SESSION['alert'])) {
         });
     }
 
-
     // Add member modal setup
     $('#addmember').on('show.bs.modal', function() {
-        $('#addMemberButton').show();
-        $('#updateMemberButton').hide();
         $(this).find('form')[0].reset();
         $('#subCategory_id').empty();
         $('#subCategory_id').append('<option value="">Select Sub Category</option>');
-        $('#addmember #familyFieldsContainer').empty(); // Clear family fields on add modal open
+        $('#addmember #familyFieldsContainer').empty();
+        $('#addmember #family_count').val('');
+        $('#addMemberButton').show();
+        $('#updateMemberButton').hide();
+        // Clear validation states on show
+        $(this).find('.is-invalid').removeClass('is-invalid');
+        $(this).find('.invalid-feedback').remove();
     });
 
     // Update Member Function
@@ -499,12 +513,12 @@ if (isset($_SESSION['alert'])) {
 
         let formData = $('#editMember form').serializeArray();
         $.ajax({
-            url: '../controller/member/update_member.php', // Point to your updated PHP script
+            url: '../controller/member/update_member.php',
             type: 'POST',
             data: formData.concat({
                 name: 'todo',
                 value: 'addmember'
-            }), // Ensure 'todo' is included
+            }),
             dataType: 'json',
             success: function(response) {
                 console.log("Update response:", response);
@@ -519,21 +533,28 @@ if (isset($_SESSION['alert'])) {
                         $('#editMember').modal('hide');
                     });
                 } else {
+                    // Clear previous validation states
+                    $('#editMember form .is-invalid').removeClass('is-invalid');
+                    $('#editMember form .invalid-feedback').remove();
+
                     if (response.errors) {
+                        console.log("Validation errors:", response.errors);
                         $.each(response.errors, function(field, error) {
                             let inputField = $('#editMember form [name="' + field + '"]');
-                            inputField.addClass('is-invalid'); 
-                            inputField.siblings('.invalid-feedback').remove(); 
-                            inputField.after('<div class="invalid-feedback">' + error + '</div>'); 
+                            if (inputField.length) {
+                                inputField.addClass('is-invalid');
+                                inputField.after('<div class="invalid-feedback">' + error + '</div>');
+                            } else {
+                                console.log("Field not found: " + field);
+                            }
                         });
                     }
                     Swal.fire({
                         icon: 'error',
                         title: 'Error!',
-                        text: response.errors.general || 'Failed to update member.'
+                        text: response.errors?.general || 'Failed to update member.'
                     });
                 }
-
             },
             error: function(xhr, status, error) {
                 Swal.fire({
@@ -544,14 +565,6 @@ if (isset($_SESSION['alert'])) {
                 console.log('Error:', error);
             }
         });
-    });
-
-    // Handle removing family member fields dynamically
-    $(document).on('click', '.remove-member', function() {
-        let memberId = $(this).data('id');
-        $('#' + memberId).remove();
-        let familyCount = $('.family-member').length;
-        $('#editMember #family_count').val(familyCount);
     });
 
     // Delete Member Function
@@ -605,14 +618,12 @@ if (isset($_SESSION['alert'])) {
     }
 
     $(document).ready(function() {
-        // Add Family Button Click Handler (Scoped to Modal)
+        // Add Family Button Click Handler
         $(document).on("click", "#addFamilyBtn", function() {
-            let $modal = $(this).closest('.modal'); // #editMember or #addmember
+            let $modal = $(this).closest('.modal');
             let $familyCountInput = $modal.find("#family_count");
             let $container = $modal.find("#familyFieldsContainer");
             let familyCount = parseInt($familyCountInput.val()) || 0;
-
-            console.log("Modal:", $modal.attr('id'), "Family count:", familyCount);
 
             if (familyCount <= 0) {
                 $container.empty();
@@ -621,7 +632,6 @@ if (isset($_SESSION['alert'])) {
             }
 
             let existingFields = $container.find(".family-member").length;
-            console.log("Existing fields:", existingFields);
 
             if (familyCount > existingFields) {
                 for (let i = existingFields + 1; i <= familyCount; i++) {
@@ -639,7 +649,6 @@ if (isset($_SESSION['alert'])) {
                     </div>
                     `;
                     $container.append(newFields);
-                    console.log("Added field", i);
                 }
             } else if (familyCount < existingFields) {
                 for (let i = existingFields; i > familyCount; i--) {
@@ -647,33 +656,29 @@ if (isset($_SESSION['alert'])) {
                 }
             }
 
-            // Update family_count to match actual fields
             $familyCountInput.val($container.find(".family-member").length);
         });
 
-        // Remove Family Member (Scoped to Modal)
+        // Remove Family Member
         $(document).on("click", ".remove-member", function() {
             let $modal = $(this).closest('.modal');
             let memberId = $(this).data("id");
             $modal.find("#" + memberId).remove();
             let remainingFields = $modal.find(".family-member").length;
             $modal.find("#family_count").val(remainingFields);
-            console.log("Updated family_count to:", remainingFields);
         });
 
         // Form Submission via AJAX
         $("form").on("submit", function(e) {
             e.preventDefault();
 
-            // Serialize the static form fields
-            let formData = $(this).serializeArray();
-
-            // Manually append family member data
+            let $form = $(this);
+            let formData = $form.serializeArray();
             let familyMembers = [];
-            $(this).find(".family-member").each(function(index) {
+            $form.find(".family-member").each(function(index) {
                 let name = $(this).find(`input[name="family_members[${index + 1}][name]"]`).val();
                 let mobile = $(this).find(`input[name="family_members[${index + 1}][mobile]"]`).val();
-                if (name && mobile) { // Only include if both fields are filled
+                if (name && mobile) {
                     familyMembers.push({
                         name: name,
                         mobile: mobile
@@ -681,7 +686,6 @@ if (isset($_SESSION['alert'])) {
                 }
             });
 
-            // Add family members to formData
             formData.push({
                 name: "family_members",
                 value: JSON.stringify(familyMembers)
@@ -693,10 +697,11 @@ if (isset($_SESSION['alert'])) {
                 data: formData,
                 dataType: "json",
                 beforeSend: function() {
-                    $("button[type='submit']").prop("disabled", true);
+                    $form.find("button[type='submit']").prop("disabled", true);
                 },
                 success: function(response) {
-                    $("button[type='submit']").prop("disabled", false);
+                    $form.find("button[type='submit']").prop("disabled", false);
+                    console.log("Form submission response:", response);
 
                     if (response.success) {
                         Swal.fire({
@@ -709,34 +714,41 @@ if (isset($_SESSION['alert'])) {
                             location.reload();
                         });
                     } else {
-                        $(".is-invalid").removeClass("is-invalid");
-                        $(".invalid-feedback").remove();
+                        // Clear previous validation states
+                        $form.find('.is-invalid').removeClass('is-invalid');
+                        $form.find('.invalid-feedback').remove();
 
                         if (response.errors) {
+                            console.log("Validation errors:", response.errors);
                             $.each(response.errors, function(key, value) {
-                                let inputField = $('[name="' + key + '"]');
-                                inputField.addClass("is-invalid");
-                                inputField.after('<div class="invalid-feedback">' + value + '</div>');
+                                let inputField = $form.find('[name="' + key + '"]');
+                                if (inputField.length) {
+                                    inputField.addClass("is-invalid");
+                                    inputField.after('<div class="invalid-feedback">' + value + '</div>');
+                                } else {
+                                    console.log("Field not found: " + key);
+                                }
                             });
                         } else {
                             Swal.fire({
                                 icon: 'error',
                                 title: 'Error!',
-                                text: response.message
+                                text: response.message || 'An error occurred.'
                             });
                         }
                     }
                 },
                 error: function(xhr) {
-                    $("button[type='submit']").prop("disabled", false);
+                    $form.find("button[type='submit']").prop("disabled", false);
                     Swal.fire({
                         icon: 'error',
                         title: 'Error!',
                         text: 'An error occurred. Please try again.'
                     });
-                    console.error(xhr.responseText);
+                    console.error("AJAX error:", xhr.responseText);
                 }
             });
         });
     });
 </script>
+</html>

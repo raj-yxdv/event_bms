@@ -7,7 +7,7 @@ header("Content-Type: application/json");
 if (isset($_POST['id']) && is_numeric($_POST['id'])) {
     $member_id = (int)$_POST['id'];
 
-    // Fetch the member data with city and state names from the database
+    // Fetch the member data with city and state names from the database, excluding deleted members
     $sql = "SELECT 
             members.*, 
             family_members.id AS family_member_id, 
@@ -21,7 +21,7 @@ if (isset($_POST['id']) && is_numeric($_POST['id'])) {
         LEFT JOIN categories ON members.category_id = categories.id
         LEFT JOIN sub_categories ON members.sub_category_id = sub_categories.id
         LEFT JOIN family_members ON members.id = family_members.member_id
-        WHERE members.id = ?";
+        WHERE members.id = ? AND members.is_deleted != 'Y'";  // Exclude deleted members
 
     // Prepare and execute the query
     $stmt = $conn->prepare($sql);
@@ -43,7 +43,7 @@ if (isset($_POST['id']) && is_numeric($_POST['id'])) {
         $_SESSION['old_data'] = $members; // Store data in session
         echo json_encode(['status' => 'success', 'data' => $members]);
     } else {
-        echo json_encode(['status' => 'error', 'message' => 'Member not found.']);
+        echo json_encode(['status' => 'error', 'message' => 'Member not found or is deleted.']);
     }
 
     // Cleanup
@@ -52,3 +52,4 @@ if (isset($_POST['id']) && is_numeric($_POST['id'])) {
 } else {
     echo json_encode(['status' => 'error', 'message' => 'Invalid request.']);
 }
+?>
