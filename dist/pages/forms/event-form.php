@@ -6,6 +6,11 @@
         <div class="invalid-feedback" id="eventNameError"></div>
 
     </div>
+    <div class="mb-3">
+        <label for="eventPlace" class="form-label">Event Place</label>
+        <input type="text" class="form-control" name="eventPlace" id="eventPlace" aria-describedby="eventHelp" required>
+        <div class="invalid-feedback" id="eventLocationError"></div>
+    </div>
     <div class="row">
         <div class="mb-3 col-6">
             <label for="eventStartDate" class="form-label">Start Date</label>

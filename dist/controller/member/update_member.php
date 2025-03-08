@@ -14,15 +14,14 @@ if ($_SERVER["REQUEST_METHOD"] !== "POST" || !isset($_POST['todo']) || $_POST['t
 // Validate member inputs
 if (empty($_POST['firstName'])) $errors['firstName'] = "First Name is required.";
 if (empty($_POST['lastName'])) $errors['lastName'] = "Last Name is required.";
-if (empty($_POST['contact1'])) {
-    $errors['contact1'] = "Contact number is required.";
-} elseif (!preg_match("/^[0-9]{10}$/", $_POST['contact1'])) {
-    $errors['contact1'] = "Contact number must be 10 digits.";
-}
+if (empty($_POST['contact1'])) $errors['contact1'] = "Contact Person is required.";
 if (empty($_POST['mobile1'])) {
     $errors['mobile1'] = "Mobile number is required.";
 } elseif (!preg_match("/^[0-9]{10}$/", $_POST['mobile1'])) {
     $errors['mobile1'] = "Mobile number must be 10 digits.";
+}
+if (!empty($_POST['mobile2']) && !preg_match("/^[0-9]{10}$/", $_POST['mobile2'])) {
+    $errors['mobile2'] = "Mobile number must be 10 digits.";
 }
 if (empty($_POST['city_name'])) $errors['city_name'] = "City is required.";
 if (empty($_POST['road'])) $errors['road'] = "Road is required.";
@@ -35,9 +34,7 @@ if (!empty($_POST['email']) && !filter_var($_POST['email'], FILTER_VALIDATE_EMAI
 if (!empty($_POST['pincode']) && !preg_match("/^[0-9]{6}$/", $_POST['pincode'])) {
     $errors['pincode'] = "Invalid pincode.";
 }
-if (!empty($_POST['contact2']) && !preg_match("/^[0-9]{10}$/", $_POST['contact2'])) {
-    $errors['contact2'] = "Contact number must be 10 digits.";
-}
+
 if (!empty($errors)) {
     $response["errors"] = $errors;
     echo json_encode($response);
@@ -73,107 +70,54 @@ $result = $check->get_result();
 
 if ($result->num_rows == 0) {
     $response["errors"]["general"] = "Member with ID $id not found.";
-    $check->close();
-    $conn->close();
     echo json_encode($response);
     exit;
 }
 $check->close();
 
-// Start transaction to ensure both tables update atomically
 $conn->begin_transaction();
-
 try {
-    // Update members table
-    $updateMember = $conn->prepare("
-        UPDATE members 
-        SET first_name = ?, middle_name = ?, last_name = ?, contact_1 = ?, contact_2 = ?, mobile_1 = ?, mobile_2 = ?, email = ?,
-            address_1 = ?, address_2 = ?, landmark = ?, road = ?, city_name = ?, state_id = ?, pincode = ?, 
-            category_id = ?, sub_category_id = ?, family_count = ?
-        WHERE id = ?
-    ");
-    $updateMember->bind_param(
-        "sssssssssssssiiiiii",
-        $firstName, $middleName, $lastName, $contact1, $contact2, $mobile1, $mobile2, $email,
-        $address1, $address2, $landmark, $road, $city_name, $state_id, $pincode, $category_id, $sub_category_id, $family_count, $id
-    );
-
-    if (!$updateMember->execute()) {
-        throw new Exception("Failed to update member: " . $updateMember->error);
-    }
+    $updateMember = $conn->prepare("UPDATE members SET first_name = ?, middle_name = ?, last_name = ?, contact_1 = ?, contact_2 = ?, mobile_1 = ?, mobile_2 = ?, email = ?, address_1 = ?, address_2 = ?, landmark = ?, road = ?, city_name = ?, state_id = ?, pincode = ?, category_id = ?, sub_category_id = ?, family_count = ? WHERE id = ?");
+    $updateMember->bind_param("sssssssssssssiiiiii", $firstName, $middleName, $lastName, $contact1, $contact2, $mobile1, $mobile2, $email, $address1, $address2, $landmark, $road, $city_name, $state_id, $pincode, $category_id, $sub_category_id, $family_count, $id);
+    $updateMember->execute();
     $updateMember->close();
 
-    // Handle family members
     if (isset($_POST['family_members']) && is_array($_POST['family_members'])) {
-        // Get existing family members to compare
-        $existing = $conn->prepare("SELECT id FROM family_members WHERE member_id = ?");
-        $existing->bind_param("i", $id);
-        $existing->execute();
-        $result = $existing->get_result();
-        $existingIds = [];
-        while ($row = $result->fetch_assoc()) {
-            $existingIds[] = $row['id'];
-        }
-        $existing->close();
-
+        $existingIds = $conn->query("SELECT id FROM family_members WHERE member_id = $id")->fetch_all(MYSQLI_ASSOC);
+        $existingIds = array_column($existingIds, 'id');
         $submittedIds = [];
-        foreach ($_POST['family_members'] as $index => $fm) {
+        
+        foreach ($_POST['family_members'] as $fm) {
             $name = htmlspecialchars(trim($fm['name']));
             $mobile = htmlspecialchars(trim($fm['mobile']));
-            $familyMemberId = isset($fm['id']) && !empty($fm['id']) ? (int)$fm['id'] : null;
+            $familyMemberId = isset($fm['id']) ? (int)$fm['id'] : null;
 
-            if (empty($name) || empty($mobile)) {
-                continue; // Skip incomplete entries
-            }
+            if (empty($name) || empty($mobile)) continue;
 
             if ($familyMemberId) {
-                // Update existing family member
-                $updateFM = $conn->prepare("
-                    UPDATE family_members 
-                    SET name = ?, mobile_no = ?
-                    WHERE id = ? AND member_id = ?
-                ");
+                $updateFM = $conn->prepare("UPDATE family_members SET name = ?, mobile_no = ? WHERE id = ? AND member_id = ?");
                 $updateFM->bind_param("ssii", $name, $mobile, $familyMemberId, $id);
-                if (!$updateFM->execute()) {
-                    throw new Exception("Failed to update family member ID $familyMemberId: " . $updateFM->error);
-                }
+                $updateFM->execute();
                 $updateFM->close();
                 $submittedIds[] = $familyMemberId;
             } else {
-                // Insert new family member
-                $insertFM = $conn->prepare("
-                    INSERT INTO family_members (member_id, name, mobile_no)
-                    VALUES (?, ?, ?)
-                ");
+                $insertFM = $conn->prepare("INSERT INTO family_members (member_id, name, mobile_no) VALUES (?, ?, ?)");
                 $insertFM->bind_param("iss", $id, $name, $mobile);
-                if (!$insertFM->execute()) {
-                    throw new Exception("Failed to insert family member: " . $insertFM->error);
-                }
+                $insertFM->execute();
                 $submittedIds[] = $conn->insert_id;
                 $insertFM->close();
             }
         }
-
-        // Delete family members that were removed
+        
         $deletedIds = array_diff($existingIds, $submittedIds);
         if (!empty($deletedIds)) {
-            $placeholders = implode(',', array_fill(0, count($deletedIds), '?'));
-            $deleteFM = $conn->prepare("DELETE FROM family_members WHERE id IN ($placeholders) AND member_id = ?");
-            $params = array_merge($deletedIds, [$id]);
-            $types = str_repeat('i', count($deletedIds)) . 'i';
-            $deleteFM->bind_param($types, ...$params);
-            if (!$deleteFM->execute()) {
-                throw new Exception("Failed to delete family members: " . $deleteFM->error);
-            }
-            $deleteFM->close();
+            $conn->query("DELETE FROM family_members WHERE id IN (" . implode(",", $deletedIds) . ") AND member_id = $id");
         }
     }
 
-    // Commit transaction
     $conn->commit();
     $response["success"] = true;
     $response["message"] = "Member and family members updated successfully!";
-
 } catch (Exception $e) {
     $conn->rollback();
     $response["errors"]["general"] = $e->getMessage();

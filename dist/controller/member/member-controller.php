@@ -17,13 +17,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['todo']) && $_POST['to
 
     // Contact number validation
     if (empty($_POST['contact1'])) {
-        $errors['contact1'] = "Contact number is required.";
-    } elseif (!preg_match("/^[0-9]{10}$/", $_POST['contact1'])) {
-        $errors['contact1'] = "Invalid contact number format (must be exactly 10 digits).";
-    }
-    if (!empty($_POST['contact2']) && !preg_match("/^[0-9]{10}$/", $_POST['contact2'])) {
-        $errors['contact2'] = "Invalid contact number format (must be exactly 10 digits).";
-    }
+        $errors['contact1'] = "Contact Person is required.";
+    } 
 
     // Mobile number validation
     if (empty($_POST['mobile1'])) {

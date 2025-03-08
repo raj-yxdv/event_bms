@@ -65,8 +65,8 @@ foreach ($rows as $row) {
     if (!isset($members[$memberId])) {
         $fullName = trim(
             $row['first_name'] . ' ' .
-                ($row['middle_name'] ? $row['middle_name'] . ' ' : '') .
-                $row['last_name']
+            ($row['middle_name'] ? $row['middle_name'] . ' ' : '') .
+            $row['last_name']
         );
         $members[$memberId] = [
             "name" => $fullName,
@@ -88,4 +88,4 @@ $data = array_values($members);
 echo json_encode($data);
 
 $stmt->close();
-$conn->close();
+$conn->close(); 

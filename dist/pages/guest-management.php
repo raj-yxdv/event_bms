@@ -25,9 +25,11 @@
             </select>
         </div>
     </div>
-    <div id="noEventSelectedMessage" style="text-align: center; font-size: 18px; color: gray;">
-        Please select an event to get event details.
+    <div id="noEventSelectedMessage" style="display: flex; justify-content: space-between; align-items: center; font-size: 18px; color: gray;">
+        <span style="flex-grow: 1; text-align: center;">Please select an event to get event details.</span>
+        <a href="invites.php" class="btn btn-primary">Invite Members</a>
     </div>
+
     <div id="noMembersInvitedMessage" style="display: none; text-align: center; font-size: 18px; color: gray;">
         Members are not yet invited to this event.
     </div>
@@ -299,7 +301,6 @@
                                 $("#arrivalModal").modal('hide');
                                 const eventId = $('#eventSelect').val();
                                 if (eventId) loadMembers(eventId);
-                                location.reload();
                             }
                         });
                     } else if (response.error) {
@@ -479,9 +480,8 @@
                 departure_notes: departureNotes // Changed to departure_notes
             };
 
-            // AJAX call to save data (unchanged)
             $.ajax({
-                url: '../controller/guest-management/record-departure.php', // Assuming same endpoint handles departure
+                url: '../controller/guest-management/record-departure.php', 
                 type: 'POST',
                 data: data,
                 dataType: 'json',
@@ -500,7 +500,6 @@
 
                                 const eventId = $('#eventSelect').val();
                                 if (eventId) loadMembers(eventId);
-                                location.reload();
                             }
                         });
                     } else {
@@ -517,13 +516,27 @@
 
         // Load Events
         function loadEvents() {
+            console.log("loadEvents called");
             $.ajax({
                 url: '../controller/event/get-events.php',
                 type: 'POST',
                 dataType: 'json',
                 success: function(response) {
                     if (response.data) {
-                        populateEventDropdown(response.data);
+                        const currentDate = new Date();
+                        // Set current date to midnight to compare only the date part
+                        currentDate.setHours(0, 0, 0, 0);
+
+                        const activeEvents = response.data.filter(event => {
+                            // Ensure the event's start date is parsed as a Date object
+                            const eventDate = new Date(event.start_date);
+
+                            // Compare event date with current date
+                            return eventDate >= currentDate;
+                        });
+
+                        // Populate the dropdown with active events
+                        populateEventDropdown(activeEvents);
                     } else {
                         console.error('Error fetching events:', response);
                     }

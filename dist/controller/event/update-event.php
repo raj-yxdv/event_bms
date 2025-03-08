@@ -6,13 +6,14 @@ header("Content-Type: application/json");
 if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['id'], $_POST['eventName'], $_POST['eventStartDate'], $_POST['eventEndDate'])) {
     $eventId = intval($_POST['id']);
     $eventName = $_POST['eventName'];
+    $eventPlace = $_POST['eventPlace'];
+
     $startDate = $_POST['eventStartDate'];
     $endDate = $_POST['eventEndDate']; 
     
-    // Modified SQL query to include updated_at with NOW()
-    $sql = "UPDATE events SET event_name = ?, start_date = ?, end_date = ?, updated_at = NOW() WHERE id = ?";
+    $sql = "UPDATE events SET event_name = ?,event_place = ?, start_date = ?, end_date = ?, updated_at = NOW() WHERE id = ?";
     $stmt = $conn->prepare($sql);
-    $stmt->bind_param("sssi", $eventName, $startDate, $endDate, $eventId);
+    $stmt->bind_param("ssssi", $eventName, $eventPlace, $startDate, $endDate, $eventId);
 
     if ($stmt->execute()) {
         echo json_encode(["success" => true, "message" => "Event updated successfully."]);

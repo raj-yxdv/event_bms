@@ -7,7 +7,7 @@ $current_page = basename($_SERVER['PHP_SELF']);
   <div class="sidebar-brand">
     <a href="../pages/index.php" class="brand-link">
       <img src="../../dist/assets/img/logo.png" alt="Bhutra Logo" class="brand-image opacity-75 shadow" />
-      <span class="brand-text fw-light">Event Manager</span>
+      <!-- <span class="brand-text fw-light">Event Manager</span> -->
     </a>
   </div>
 
@@ -34,6 +34,12 @@ $current_page = basename($_SERVER['PHP_SELF']);
             </p>
           </a>
           <ul class="nav nav-treeview">
+          <li class="nav-item">
+              <a href="categories.php" class="nav-link <?= ($current_page == 'categories.php') ? 'active' : '' ?>">
+                <i class="nav-icon bi bi-record-circle-fill <?= ($current_page == 'categories.php') ? 'text-primary' : '' ?>"></i>
+                <p>Categories</p>
+              </a>
+            </li>
             <li class="nav-item">
               <a href="members.php" class="nav-link <?= ($current_page == 'members.php') ? 'active' : '' ?>">
                 <i class="nav-icon bi bi-record-circle-fill <?= ($current_page == 'members.php') ? 'text-primary' : '' ?>"></i>
@@ -46,12 +52,7 @@ $current_page = basename($_SERVER['PHP_SELF']);
                 <p>Event</p>
               </a>
             </li>
-            <li class="nav-item">
-              <a href="categories.php" class="nav-link <?= ($current_page == 'categories.php') ? 'active' : '' ?>">
-                <i class="nav-icon bi bi-record-circle-fill <?= ($current_page == 'categories.php') ? 'text-primary' : '' ?>"></i>
-                <p>Categories</p>
-              </a>
-            </li>
+            
           </ul>
         </li>
         <li class="nav-item">

@@ -31,6 +31,7 @@
                 <tr>
                     <th>#</th>
                     <th>Event Name</th>
+                    <th>Event Place</th>
                     <th>Start Date</th>
                     <th>End Date</th>
                     <td>Action</td>
@@ -116,16 +117,73 @@
         var $endDate = $("#eventEndDate");
         var invitedMembersTable;
 
-        // Date validation
-        $endDate.on("change", function() {
-            if ($endDate.val() < $startDate.val()) {
-                Swal.fire({
-                    title: "Invalid Date!",
-                    text: "End date cannot be before the start date!",
-                    icon: "warning"
-                });
-                $endDate.val("");
+        // Function to attach date validation to start and end date inputs
+        function attachDateValidation($startInput, $endInput) {
+            $startInput.on("change", function() {
+                var today = new Date().toISOString().split('T')[0]; // Get today's date in YYYY-MM-DD format
+                if ($startInput.val() < today) {
+                    Swal.fire({
+                        title: "Invalid Date!",
+                        text: "Start date cannot be earlier than today's date!",
+                        icon: "warning"
+                    });
+                    $startInput.val($startInput.data('original-value') || ''); // Restore original value if invalid
+                } else {
+                    $startInput.data('original-value', $startInput.val()); // Update original value if valid
+                }
+            });
+
+            $endInput.on("change", function() {
+                if ($endInput.val() < $startInput.val()) {
+                    Swal.fire({
+                        title: "Invalid Date!",
+                        text: "End date cannot be before the start date!",
+                        icon: "warning"
+                    });
+                    $endInput.val($endInput.data('original-value') || ''); // Restore original value if invalid
+                } else {
+                    $endInput.data('original-value', $endInput.val()); // Update original value if valid
+                }
+            });
+        }
+
+        // Attach validation to add modal inputs initially
+        attachDateValidation($startDate, $endDate);
+
+        // Reattach validation and handle past dates when edit modal is shown
+        $('#editEventModal').on('show.bs.modal', function() {
+            var $editStartDate = $('#editEventModal #eventStartDate');
+            var $editEndDate = $('#editEventModal #eventEndDate');
+
+            // Store original values when modal opens
+            $editStartDate.data('original-value', $editStartDate.val());
+            $editEndDate.data('original-value', $editEndDate.val());
+
+            // Remove any previous listeners to avoid duplicates
+            $editStartDate.off("change");
+            $editEndDate.off("change");
+
+            // Attach validation to edit modal inputs
+            attachDateValidation($editStartDate, $editEndDate);
+
+            // Check if event start date is in the past and disable fields if so
+            var today = new Date().toISOString().split('T')[0];
+            var startDateValue = $editStartDate.val();
+            if (startDateValue && startDateValue < today) {
+                $editStartDate.prop('disabled', true);
+                $editEndDate.prop('disabled', true);
+                // Swal.fire({
+                //     title: "Event Date Passed!",
+                //     text: "The event start date is in the past, so date fields are disabled.",
+                //     icon: "info"
+                // });
+            } else {
+                $editStartDate.prop('disabled', false);
+                $editEndDate.prop('disabled', false);
             }
+
+            $('#updateEventButton').show();
+            $('#addEventButton').hide();
         });
 
         $('#addEventModal').on('show.bs.modal', function() {
@@ -152,6 +210,9 @@
                     render: (data, type, row) => `<span class="event-invites" data-id="${row.id}" data-bs-toggle="modal" data-bs-target="#eventModal" style="cursor: pointer;">${data}</span>`
                 },
                 {
+                    data: "event_place"
+                },
+                {
                     data: "start_date",
                     render: data => moment(data).format("DD-MM-YYYY")
                 },
@@ -162,12 +223,12 @@
                 {
                     data: null,
                     render: (data, type, row) => `
-                    <button class="btn btn-warning edit-btn btn-sm" data-id="${row.id}" data-event_name="${row.event_name}" data-start_date="${row.start_date}" data-end_date="${row.end_date}">
-                        <i class="fa fa-edit"></i>
-                    </button>
-                    <button class="btn btn-danger delete-btn btn-sm" data-id="${row.id}">
-                        <i class="fa fa-trash"></i>
-                    </button>`
+                <button class="btn btn-warning edit-btn btn-sm" data-id="${row.id}" data-event_name="${row.event_name}" data-event_place="${row.event_place}" data-start_date="${row.start_date}" data-end_date="${row.end_date}">
+                    <i class="fa fa-edit"></i>
+                </button>
+                <button class="btn btn-danger delete-btn btn-sm" data-id="${row.id}">
+                    <i class="fa fa-trash"></i>
+                </button>`
                 }
             ],
             responsive: true,
@@ -236,11 +297,11 @@
                         if (data && data.family_members && Array.isArray(data.family_members) && data.family_members.length > 0) {
                             data.family_members.forEach((member, index) => {
                                 html += `<tr>
-                        <td><input type="checkbox" class="family-check" data-id="${index}"></td>
-                        <td>${member.name || 'N/A'}</td>
-                        <td>${member.contact || 'N/A'}</td>
-                        <td><button class="download-family-member btn btn-sm btn-primary" data-index="${index}"><i class="fa fa-download"></i></button></td>
-                    </tr>`;
+                    <td><input type="checkbox" class="family-check" data-id="${index}"></td>
+                    <td>${member.name || 'N/A'}</td>
+                    <td>${member.contact || 'N/A'}</td>
+                    <td><button class="download-family-member btn btn-sm btn-primary" data-index="${index}"><i class="fa fa-download"></i></button></td>
+                </tr>`;
                             });
                         } else {
                             html += '<tr><td colspan="4">No family members available</td></tr>';
@@ -488,15 +549,17 @@
             });
         });
 
-        // Edit Event Handler (unchanged)
+        // Edit Event Handler
         $('#eventTable').on('click', '.edit-btn', function() {
             var eventId = $(this).data('id');
             var eventName = $(this).data('event_name');
+            var eventPlace = $(this).data('event_place');
             var startDate = $(this).data('start_date').split(' ')[0];
             var endDate = $(this).data('end_date').split(' ')[0];
 
             $('#editEventModal #eventId').val(eventId);
             $('#editEventModal #eventName').val(eventName);
+            $('#editEventModal #eventPlace').val(eventPlace);
             $('#editEventModal #eventStartDate').val(startDate);
             $('#editEventModal #eventEndDate').val(endDate);
             $('#editEventModal #updateEventButton').show();
@@ -515,7 +578,7 @@
                     text: "End date cannot be before the start date!",
                     icon: "warning"
                 });
-                $('#editEventModal #eventEndDate').val("");
+                $('#editEventModal #eventEndDate').val($('#editEventModal #eventEndDate').data('original-value') || '');
                 return;
             }
 

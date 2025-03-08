@@ -7,12 +7,16 @@ $response = ["success" => false, "errors" => []];
 
 if ($_SERVER["REQUEST_METHOD"] === "POST" && $_POST['event'] === "addEvent") {
     $name = htmlspecialchars($_POST['eventName']);
+    $place = htmlspecialchars($_POST['eventPlace']);
     $start_date = $_POST['eventStartDate'];
     $end_date = $_POST['eventEndDate'];
 
     // Basic validation
     if (empty($name)) {
         $response['errors']['eventName'] = "Event name is required.";
+    }
+    if (empty($place)) {
+        $response['errors']['eventName'] = "Event Place is required.";
     }
     if (empty($start_date)) {
         $response['errors']['eventStartDate'] = "Start date is required.";
@@ -22,8 +26,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && $_POST['event'] === "addEvent") {
     }
 
     if (empty($response['errors'])) {
-        $stmt = $conn->prepare("INSERT INTO events (event_name, start_date, end_date) VALUES (?, ?, ?)");
-        $stmt->bind_param("sss", $name, $start_date, $end_date);
+        $stmt = $conn->prepare("INSERT INTO events (event_name, event_place, start_date, end_date) VALUES (?, ?,?, ?)");
+        $stmt->bind_param("ssss", $name, $place, $start_date, $end_date);
 
         if ($stmt->execute()) {
             $response['success'] = true;
