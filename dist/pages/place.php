@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<!--begin::Head-->
+<?php include 'layout/header.php'; ?>
+<?php
+if (isset($_SESSION['alert'])) {
+    $alertType = $_SESSION['alert']['type'];
+    $alertMessage = $_SESSION['alert']['message'];
+    unset($_SESSION['alert']);
+}
+?>
+<?php
+if (isset($_SESSION['alert'])) {
+    $alertType = $_SESSION['alert']['type'];
+    $alertMessage = $_SESSION['alert']['message'];
+    unset($_SESSION['alert']);
+}
+?>
+<main class="app-main">
+    <div class="app-content-header">
+        <div class="container-fluid">
+            <div class="row">
+                <div class="col-sm-6">
+                    <h1 class="mb-0 mx-3">Place</h1>
+                </div>
+                <div class="col-sm-6">
+                    <ol class="breadcrumb float-sm-end">
+                        <li class="breadcrumb-item" style="color: #000000 !important;">
+                            <a href="index.php" style="color: #000000 !important; text-decoration: none;">Dashboard</a>
+                        </li>
+                        <li class="breadcrumb-item active" aria-current="page">Place </li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="dt-layout-row">
+        <button type="button" class="btn btn-primary mx-3 mt-3 btn-sm" data-bs-toggle="modal" data-bs-target="#placeModal">
+            <i class="bi bi-plus-lg"></i> Add
+        </button>
+    </div>
+    <div class="modal fade" id="placeModal" tabindex="-1" aria-labelledby="placeModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="placeModalLabel">Add Place</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <?php include 'forms/add-place-form.php'; ?>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="container">
+        <table id="placeTable" class="table table-striped table-bordered">
+            <thead>
+                <tr>
+                    <th>Sr.No</th>
+                    <th>Place Name</th>
+                    <th>Place Type</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- Data will be populated here via AJAX -->
+            </tbody>
+        </table>
+    </div>
+</main>
+
+<?php include 'layout/footer.php'; ?>
+<script>
+    $(document).ready(function() {
+        // Load place types into the dropdown
+        function loadPlaceTypes(selectedId = null) {
+            return new Promise((resolve, reject) => {
+                $.ajax({
+                    url: "../controller/place/get-place-types.php",
+                    type: 'GET',
+                    dataType: 'json',
+                    success: function(response) {
+                        console.log('Place types loaded:', response); // Debug
+                        $('#placeType').empty().append('<option value="">Please select type</option>');
+                        response.forEach(place => {
+                            const isSelected = (place.id == selectedId) ? 'selected' : '';
+                            $('#placeType').append(`<option value="${place.id}" ${isSelected}>${place.place_type}</option>`);
+                        });
+                        resolve();
+                    },
+                    error: function(xhr, status, error) {
+                        console.error("Error loading place types:", status, error, xhr.responseText);
+                        reject(error);
+                    }
+                });
+            });
+        }
+
+        // Initialize DataTable
+        let placeTable = $('#placeTable').DataTable({
+            ajax: {
+                url: '../controller/place/get-places.php',
+                type: "GET",
+                dataType: "json",
+                error: function(xhr, status, error) {
+                    console.error("DataTable AJAX Error:", status, error, xhr.responseText);
+                }
+            },
+            columns: [{
+                    data: null,
+                    render: (data, type, row, meta) => meta.row + 1,
+                    width: "20px"
+                },
+                {
+                    data: 'place_name'
+                },
+                {
+                    data: 'place_type_name'
+                },
+                {
+                    data: null,
+                    render: function(data, type, row) {
+                        return `
+                        <button class="btn btn-warning btn-sm edit-btn" 
+                                data-id="${data.id}" 
+                                data-place-name="${row.place_name}" 
+                                data-place-type-id="${row.place_type_id}">
+                            <i class="fa fa-edit"></i>
+                        </button>
+                        <button class="btn btn-danger btn-sm delete-btn" 
+                                data-id="${row.id}">
+                            <i class="fa fa-trash"></i>
+                        </button>
+                    `;
+                    }
+                }
+            ],
+            responsive: true,
+            language: {
+                processing: "Loading places..."
+            }
+        });
+
+        // Edit Button Click Handler
+        $('#placeTable').on('click', '.edit-btn', function() {
+            const id = $(this).data('id');
+            const placeName = $(this).data('place-name');
+            const placeTypeId = $(this).data('place-type-id');
+
+            console.log("Editing place:", {
+                id,
+                placeName,
+                placeTypeId
+            });
+
+            $('#placeId').val(id);
+            $('#eventPlace').val(placeName);
+            $('#placeModalLabel').text('Update Place');
+
+            loadPlaceTypes(placeTypeId).then(() => {
+                $('#addPlaceButton').hide();
+                $('#updatePlaceButton').show();
+                $('#placeModal').modal('show');
+            }).catch(error => console.error('Error loading place types:', error));
+        });
+
+        // Add Place Button Click Handler
+        $('.btn-primary[data-bs-toggle="modal"]').click(function() {
+            console.log('Add button clicked'); // Debug
+            resetForm();
+            loadPlaceTypes().then(() => {
+                $('#placeModal').modal('show');
+            });
+        });
+
+        // Reset Form & Clear Validation Messages
+        function resetForm() {
+            $('#eventForm')[0].reset();
+            $('#placeId').val('');
+            $('#placeModalLabel').text('Add Place');
+            $('#addPlaceButton').show();
+            $('#updatePlaceButton').hide();
+            $('.error-message').text(''); // Clear all validation messages
+        }
+
+        // Close Modal Event - Clear Form & Errors
+        $('#placeModal').on('hidden.bs.modal', function() {
+            resetForm();
+        });
+
+        // Form Submission Handler
+        $('#eventForm').on('submit', function(e) {
+            e.preventDefault();
+
+            let eventPlace = $('#eventPlace').val().trim();
+            let placeType = $('#placeType').val();
+
+            console.log('Form submitted:', {
+                eventPlace,
+                placeType
+            }); // Debug
+
+            // Validation
+            let valid = true;
+
+            if (!eventPlace || eventPlace.length < 3) {
+                $('#eventNameError').text('Please enter a valid place name (at least 3 characters).');
+                valid = false;
+            } else {
+                $('#eventNameError').text('');
+            }
+
+            if (!placeType) {
+                $('#placeTypeError').text('Please select a place type.');
+                valid = false;
+            } else {
+                $('#placeTypeError').text('');
+            }
+
+            if (!valid) return;
+
+            const formData = $(this).serialize();
+            const url = $('#placeId').val() ?
+                '../controller/place/update-place.php' :
+                '../controller/place/add-place.php';
+
+            console.log('Submitting to:', url, 'Data:', formData); // Debug
+
+            $.ajax({
+                url: url,
+                type: 'POST',
+                data: formData,
+                dataType: 'json',
+                success: function(response) {
+                    console.log('Server response:', response); // Debug
+                    if (response.success) {
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Success',
+                            text: response.message,
+                            confirmButtonText: 'OK'
+                        }).then(() => {
+                            placeTable.ajax.reload();
+                            $('#placeModal').modal('hide');
+                        });
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Error',
+                            text: response.message || 'Something went wrong.',
+                            confirmButtonText: 'OK'
+                        });
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error("Form submission error:", status, error, xhr.responseText);
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error',
+                        text: 'Failed to submit data: ' + error,
+                        confirmButtonText: 'OK'
+                    });
+                }
+            });
+        });
+
+        // Load place types on page load
+        loadPlaceTypes().then(() => {
+            console.log('Initial place types loaded');
+        }).catch(error => console.error('Initial load error:', error));
+    });
+</script>
