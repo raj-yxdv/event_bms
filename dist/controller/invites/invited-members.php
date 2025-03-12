@@ -21,7 +21,7 @@ foreach ($input as $invite) {
     }
 }
 
-// Remove duplicate member_ids and family_member_ids
+// Remove duplicate member_ids and family_member_ids from the new input
 $member_ids = array_unique($member_ids);
 $family_member_ids = array_unique($family_member_ids);
 
@@ -33,22 +33,31 @@ $family_member_id_string = !empty($family_member_ids) ? implode(',', $family_mem
 $event_id = $input[0]['event_id'];
 
 // Check if the event_id already exists in the invited_members table
-$query = "SELECT * FROM invited_members WHERE event_id = ?";
+$query = "SELECT member_id, family_member_id FROM invited_members WHERE event_id = ?";
 $stmt = $conn->prepare($query);
 $stmt->bind_param("s", $event_id);
 $stmt->execute();
 $result = $stmt->get_result();
 
 if ($result->num_rows > 0) {
-    // Event ID exists, append to the existing member_id and family_member_id
+    // Event ID exists, append only new member_ids to the existing ones
     $existing_data = $result->fetch_assoc();
     
     // Get existing member_id and family_member_id values
     $existing_member_ids = $existing_data['member_id'];
     $existing_family_member_ids = $existing_data['family_member_id'];
 
-    // Append new values to the existing ones, separating them with commas
-    $new_member_ids = $existing_member_ids ? $existing_member_ids . ',' . $member_id_string : $member_id_string;
+    // Convert existing member_ids to an array for comparison
+    $existing_member_ids_array = $existing_member_ids ? explode(',', $existing_member_ids) : [];
+    
+    // Filter out member_ids that already exist
+    $new_member_ids_array = array_diff($member_ids, $existing_member_ids_array);
+    
+    // Combine existing and new unique member_ids
+    $final_member_ids_array = array_merge($existing_member_ids_array, $new_member_ids_array);
+    $new_member_ids = !empty($final_member_ids_array) ? implode(',', array_unique($final_member_ids_array)) : null;
+
+    // Append new family_member_ids to existing ones (keeping duplicates allowed for family members if desired)
     $new_family_member_ids = $existing_family_member_ids ? $existing_family_member_ids . ',' . $family_member_id_string : $family_member_id_string;
 
     // Update the database with the new values
@@ -61,7 +70,7 @@ if ($result->num_rows > 0) {
     $success = $update_stmt->execute();
     $update_stmt->close();
 } else {
-    // Event ID doesn't exist, perform an insert
+    // Event ID doesn't exist, perform an insert with the unique member_ids
     $insert_query = "INSERT INTO invited_members (event_id, member_id, family_member_id) 
                      VALUES (?, ?, ?)";
     $insert_stmt = $conn->prepare($insert_query);
@@ -75,3 +84,4 @@ $stmt->close();
 $conn->close();
 
 echo json_encode($success ? ['status' => 'success'] : ['status' => 'error', 'message' => 'Operation failed']);
+?>

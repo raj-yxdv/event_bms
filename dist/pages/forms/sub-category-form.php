@@ -22,7 +22,7 @@
 
         <div class="mb-3">
             <label for="parentCategory" class="form-label">Parent Category</label>
-            <select class="form-control" name="parentCategory" id="parentCategory" required>
+            <select class="form-select" name="parentCategory" id="parentCategory" required>
                 <option value="">Select Category</option>
                 <!-- Options should be populated dynamically via AJAX -->
             </select>

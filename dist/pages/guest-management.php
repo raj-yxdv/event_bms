@@ -1,133 +1,137 @@
+<!doctype html>
+<html lang="en">
 <?php include 'layout/header.php'; ?>
 
-<main class="container mt-4">
-    <div class="app-content-header">
+<main class="app-main">
+    <div class="app-content-header ">
         <div class="container-fluid">
-            <div class="row">
+            <div class="row align-items-center">
                 <div class="col-sm-6">
-                    <h1 class="mb-0 mx-3">Guest Management</h1>
+                    <h1 class="mb-0 mx-3">Travel Management</h1>
                 </div>
                 <div class="col-sm-6">
-                    <ol class="breadcrumb float-sm-end">
+                    <ol class="breadcrumb float-sm-end mb-0">
                         <li class="breadcrumb-item" style="color: #000000 !important;">
                             <a href="index.php" style="color: #000000 !important; text-decoration: none;">Dashboard</a>
                         </li>
-                        <li class="breadcrumb-item active" aria-current="page">Invites</li>
+                        <li class="breadcrumb-item active" aria-current="page">Travel Management</li>
                     </ol>
                 </div>
             </div>
         </div>
     </div>
-    <div class="row mb-3">
-        <div class="col-md-4">
-            <select id="eventSelect" class="form-control">
-                <option value="">Select an Event</option>
-            </select>
+    <div class="container">
+        <div class="row mb-3">
+            <div class="col-md-4">
+                <select id="eventSelect" class="form-select">
+                    <option value="">Select an Event</option>
+                </select>
+            </div>
         </div>
-    </div>
-    <div id="noEventSelectedMessage" style="display: flex; justify-content: space-between; align-items: center; font-size: 18px; color: gray;">
-        <span style="flex-grow: 1; text-align: center;">Please select an event to get event details.</span>
-        <a href="invites.php" class="btn btn-primary">Invite Members</a>
-    </div>
 
-    <div id="noMembersInvitedMessage" style="display: none; text-align: center; font-size: 18px; color: gray;">
-        Members are not yet invited to this event.
-    </div>
-    <div class="table-responsive" style="display: none;" id="tableContainer">
-        <table id="inviteMemberTable" class="table table-striped table-bordered">
-            <thead>
-                <tr>
-                    <th><input type="checkbox" id="selectAll"></th>
-                    <th>ID</th>
-                    <th>Contact Name</th>
-                    <th>Contact No</th>
-                    <th>Address</th>
-                    <th>Category</th>
-                    <th>Subcategory</th>
-                    <th>Action</th>
-                </tr>
-            </thead>
-            <tbody>
-                <!-- Data will be inserted via AJAX -->
-            </tbody>
-        </table>
-    </div>
+        <!-- <div id="noEventSelectedMessage" class="d-flex justify-content-between align-items-center mb-3" style="font-size: 18px; color: gray;">
+            <span class="flex-grow-1 text-center">Please select an event to get event details.</span>
+            <a href="invites.php" class="btn btn-primary ms-3">Invite Members</a>
+        </div>
 
-    <!-- Arrival Modal -->
-    <div class="modal fade" id="arrivalModal" tabindex="-1" aria-labelledby="arrivalModalLabel" aria-hidden="true">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="arrivalModalLabel">Record Arrival</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body">
-                    <form id="arrivalForm">
-                        <input type="hidden" id="arrivalId">
-                        <!-- <input type="hidden" id="eventId" name="event_id"> -->
-                        <div class="mb-3">
-                            <select class="form-control" id="arrivalTransportMode" name="arrivalTransportMode">
-                                <option value="">Select Mode of Transport</option>
-                                <option value="air">Air</option>
-                                <option value="train">Train</option>
-                                <option value="road">Road</option>
-                            </select>
-                        </div>
-                        <div id="transportDetails" class="mb-3">
-                            <!-- Dynamic fields will be injected here -->
-                        </div>
-                        <div class="mb-3">
-                            <label for="arrivalNotes" class="form-label">Notes</label>
-                            <textarea class="form-control" id="arrivalNotes" rows="3"></textarea>
-                        </div>
-                    </form>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                    <button type="button" class="btn btn-success" id="saveArrival">Save Arrival</button>
+        <div id="noMembersInvitedMessage" class="text-center mb-3" style="display: none; font-size: 18px; color: gray;">
+            Members are not yet invited to this event.
+        </div> -->
+
+        <div class="table-responsive" style="display: none;" id="tableContainer">
+            <table id="inviteMemberTable" class="table table-striped table-bordered w-100">
+                <thead>
+                    <tr>
+                        <th><input type="checkbox" id="selectAll"></th>
+                        <th>ID</th>
+                        <th>Contact Name</th>
+                        <th>Contact No</th>
+                        <th>Address</th>
+                        <th>Category</th>
+                        <th>Subcategory</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Data will be inserted via AJAX -->
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Arrival Modal -->
+        <div class="modal fade" id="arrivalModal" tabindex="-1" aria-labelledby="arrivalModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="arrivalModalLabel">Record Arrival</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <form id="arrivalForm">
+                            <input type="hidden" id="arrivalId">
+                            <div class="mb-3">
+                                <select class="form-select" id="arrivalTransportMode" name="arrivalTransportMode">
+                                    <option value="">Select Mode of Transport</option>
+                                    <option value="air">Air</option>
+                                    <option value="train">Train</option>
+                                    <option value="road">Road</option>
+                                </select>
+                            </div>
+                            <div id="transportDetails" class="mb-3">
+                                <!-- Dynamic fields will be injected here -->
+                            </div>
+                            <div class="mb-3">
+                                <label for="arrivalNotes" class="form-label">Notes</label>
+                                <textarea class="form-control" id="arrivalNotes" rows="3"></textarea>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                        <button type="button" class="btn btn-success" id="saveArrival">Save Arrival</button>
+                    </div>
                 </div>
             </div>
         </div>
-    </div>
 
-    <!-- Departure Modal -->
-    <div class="modal fade" id="departureModal" tabindex="-1" aria-labelledby="departureModalLabel" aria-hidden="true">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="departureModalLabel">Record Departure</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body">
-                    <form id="departureForm">
-                        <input type="hidden" id="departureId">
-                        <input type="hidden" id="eventId" name="event_id">
-                        <div class="mb-3">
-                            <select class="form-control" id="departureTransportMode" name="departureTransportMode">
-                                <option value="">Select Mode of Transport</option>
-                                <option value="air">Air</option>
-                                <option value="train">Train</option>
-                                <option value="road">Road</option>
-                            </select>
-                        </div>
-                        <div id="departureTransportDetails" class="mb-3">
-                            <!-- Dynamic fields will be injected here -->
-                        </div>
-                        <div class="mb-3">
-                            <label for="departureNotes" class="form-label">Notes</label>
-                            <textarea class="form-control" id="departureNotes" rows="3"></textarea>
-                        </div>
-                    </form>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                    <button type="button" class="btn btn-danger" id="saveDeparture">Save Departure</button>
+        <!-- Departure Modal -->
+        <div class="modal fade" id="departureModal" tabindex="-1" aria-labelledby="departureModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="departureModalLabel">Record Departure</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <form id="departureForm">
+                            <input type="hidden" id="departureId">
+                            <input type="hidden" id="eventId" name="event_id">
+                            <div class="mb-3">
+                                <select class="form-select" id="departureTransportMode" name="departureTransportMode">
+                                    <option value="">Select Mode of Transport</option>
+                                    <option value="air">Air</option>
+                                    <option value="train">Train</option>
+                                    <option value="road">Road</option>
+                                </select>
+                            </div>
+                            <div id="departureTransportDetails" class="mb-3">
+                                <!-- Dynamic fields will be injected here -->
+                            </div>
+                            <div class="mb-3">
+                                <label for="departureNotes" class="form-label">Notes</label>
+                                <textarea class="form-control" id="departureNotes" rows="3"></textarea>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                        <button type="button" class="btn btn-danger" id="saveDeparture">Save Departure</button>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 </main>
-
 <?php include 'layout/footer.php'; ?>
 
 <script>
@@ -481,7 +485,7 @@
             };
 
             $.ajax({
-                url: '../controller/guest-management/record-departure.php', 
+                url: '../controller/guest-management/record-departure.php',
                 type: 'POST',
                 data: data,
                 dataType: 'json',
@@ -524,19 +528,22 @@
                 success: function(response) {
                     if (response.data) {
                         const currentDate = new Date();
-                        // Set current date to midnight to compare only the date part
                         currentDate.setHours(0, 0, 0, 0);
 
                         const activeEvents = response.data.filter(event => {
-                            // Ensure the event's start date is parsed as a Date object
-                            const eventDate = new Date(event.start_date);
-
-                            // Compare event date with current date
-                            return eventDate >= currentDate;
+                            const eventStartDate = new Date(event.start_date);
+                            const eventEndDate = new Date(event.end_date);
+                            return eventStartDate >= currentDate && eventEndDate >= currentDate;
                         });
 
-                        // Populate the dropdown with active events
+                        // Populate the dropdown and then load members for the default event
                         populateEventDropdown(activeEvents);
+
+                        // After populating, check if there's a default-selected event and load its members
+                        const selectedEventId = $('#eventSelect').val();
+                        if (selectedEventId) {
+                            loadMembers(selectedEventId);
+                        }
                     } else {
                         console.error('Error fetching events:', response);
                     }
@@ -562,6 +569,12 @@
                     day: 'numeric'
                 });
                 let option = $(`<option value="${event.id}">${event.event_name} - ${formattedDate}</option>`)[0];
+
+                // Set the option as selected if is_active is "YES"
+                if (event.is_active === "YES") {
+                    option.selected = true;
+                }
+
                 fragment.appendChild(option);
             });
 
@@ -1140,12 +1153,12 @@
                                 rowData = row;
                                 familyMemberData = familyMatch;
                                 isFamilyMember = true;
-                                rowIndex = index; // Store the index of the parent row
+                                rowIndex = index;
                             }
                         }
                     });
                 } else {
-                    rowIndex = table.row($(this).closest('tr')).index(); // Get index for main member
+                    rowIndex = table.row($(this).closest('tr')).index();
                 }
 
                 if (!rowData || !eventId) {
@@ -1165,7 +1178,7 @@
                 const name = isFamilyMember ? familyMemberData.name : rowData.contact_name;
                 Swal.fire({
                     title: 'Confirm Uninvite',
-                    text: `Are you sure you want to uninvite ${name}?`,
+                    text: `Are you sure you want to uninvite ${name}${!isFamilyMember && rowData.family_members.length > 0 ? ' and all their family members' : ''}?`,
                     icon: 'warning',
                     showCancelButton: true,
                     confirmButtonColor: '#d33',
@@ -1175,11 +1188,20 @@
                 }).then((result) => {
                     if (result.isConfirmed) {
                         // Prepare data for AJAX
-                        const data = {
+                        let data = {
                             event_id: eventId,
                             member_id: isFamilyMember ? rowData.id : id,
-                            family_member_id: isFamilyMember ? id : null
                         };
+
+                        // If it's a main member (not a family member), include all family_member_ids
+                        if (!isFamilyMember && rowData.family_members && rowData.family_members.length > 0) {
+                            data.family_member_ids = rowData.family_members.map(member => member.id);
+                        } else if (isFamilyMember) {
+                            // If it's a specific family member, only send that family_member_id
+                            data.family_member_id = id;
+                        }
+
+                        console.log('Uninvite data being sent:', data);
 
                         $.ajax({
                             url: '../controller/guest-management/uninvite-member.php',
@@ -1191,15 +1213,15 @@
                                     Swal.fire({
                                         icon: 'success',
                                         title: 'Uninvited',
-                                        text: `${name} has been successfully uninvited!`,
+                                        text: `${name}${!isFamilyMember && rowData.family_members.length > 0 ? ' and all family members have' : ' has'} been successfully uninvited!`,
                                         timer: 2000,
                                         timerProgressBar: true
                                     }).then(() => {
                                         // Update the table
                                         if (isFamilyMember) {
-                                            // Remove family member from rowData
+                                            // Remove only the specific family member
                                             rowData.family_members = rowData.family_members.filter(member => member.id !== id);
-                                            const row = table.row(rowIndex); // Use stored row index
+                                            const row = table.row(rowIndex);
                                             if (row.child.isShown()) {
                                                 row.child(formatFamilyMembers(rowData, rowIndex)).show();
                                             }
@@ -1207,11 +1229,11 @@
                                                 row.child.hide();
                                             }
                                         } else {
-                                            // Remove the entire row for main member
+                                            // Remove the entire row including all family members
                                             table.row(rowIndex).remove().draw();
                                         }
 
-                                        // If table is empty after removal, show appropriate message
+                                        // If table is empty after removal
                                         if (table.data().length === 0) {
                                             $('#tableContainer').hide();
                                             $('#noMembersInvitedMessage').show();
@@ -1238,16 +1260,16 @@
                 });
             });
         }
-
-        // Event Selection Change
         $('#eventSelect').on('change', function() {
-            let event_id = $(this).val();
-            loadMembers(event_id);
-        });
+        let event_id = $(this).val();
+        loadMembers(event_id);
+    });
 
-        // Initial Load
-        loadEvents();
-        $('#tableContainer').hide();
-        $('#noEventSelectedMessage').show();
+    // Initial Load
+    loadEvents();
+    // $('#tableContainer').hide();
+    // $('#noEventSelectedMessage').show();
     });
 </script>
+
+</html>

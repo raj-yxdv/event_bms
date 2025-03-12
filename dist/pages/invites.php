@@ -1,5 +1,8 @@
 <?php include 'layout/header.php'; ?>
 
+<!-- Ensure Font Awesome is included -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
 <main class="container mt-4">
     <div class="app-content-header">
         <div class="container-fluid">
@@ -20,7 +23,7 @@
     </div>
     <div class="row mb-3">
         <div class="col-md-4">
-            <select id="eventSelect" class="form-control">
+            <select id="eventSelect" class="form-select">
                 <option value="">Select an Event</option>
             </select>
         </div>
@@ -94,8 +97,8 @@
 <script>
     $(document).ready(function() {
         let memberTable;
-        let invitedMembers = new Set(); // To track invited members
-
+        let invitedMembers = new Set(); // Tracks member IDs from invited_members table
+        let invitedFamilyMembers = new Set(); // Tracks family member IDs from invited_members table
 
         function updateVisibility(hasEventSelected) {
             if (hasEventSelected) {
@@ -125,21 +128,22 @@
 
             if (data.family_members.length > 0) {
                 data.family_members.forEach(function(member) {
+                    // No tick mark logic for family members
                     html += `<tr>
-                    <td><input type="checkbox" class="family-check" data-family-id="${member.id}" checked></td>
-                    <td>${member.name}</td>
-                    <td>${member.contact}</td>
-                </tr>`;
+                <td><input type="checkbox" class="family-check" data-family-id="${member.id}" checked></td>
+                <td>${member.name}</td> <!-- No tick mark here -->
+                <td>${member.contact}</td>
+            </tr>`;
                 });
             } else {
                 html += `<tr>
-                <td colspan="3">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <span>No family members available</span>
-                        <button class="btn btn-primary add-family-member" data-member-id="${data.id}">Add Member</button>                        
-                    </div>
-                </td>
-            </tr>`;
+            <td colspan="3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <span>No family members available</span>
+                    <button class="btn btn-primary add-family-member" data-member-id="${data.id}">Add Member</button>                        
+                </div>
+            </td>
+        </tr>`;
             }
             html += '</tbody></table>';
             return html;
@@ -154,18 +158,13 @@
                 success: function(response) {
                     if (response.data) {
                         const currentDate = new Date();
-                        // Set current date to midnight to compare only the date part
                         currentDate.setHours(0, 0, 0, 0);
 
                         const activeEvents = response.data.filter(event => {
-                            // Ensure the event's start date is parsed as a Date object
                             const eventDate = new Date(event.start_date);
-
-                            // Compare event date with current date
                             return eventDate >= currentDate;
                         });
 
-                        // Populate the dropdown with active events
                         populateEventDropdown(activeEvents);
                     } else {
                         console.error('Error fetching events:', response);
@@ -176,7 +175,6 @@
                 }
             });
         }
-
 
         function populateEventDropdown(events) {
             let $select = $('#eventSelect');
@@ -196,8 +194,7 @@
             const selectedEventId = $('#eventSelect').val();
 
             if (!selectedEventId) {
-                updateVisibility(false); // Hide table and invite button, show message
-
+                updateVisibility(false);
                 $('#tableContainer').hide();
                 if (memberTable) {
                     memberTable.clear().draw();
@@ -205,7 +202,7 @@
                 if (callback) callback();
                 return;
             }
-            updateVisibility(true); // Show table and invite button, hide message
+            updateVisibility(true);
 
             $('#tableContainer').show();
             $('#inviteMemberTable').addClass('loading');
@@ -220,9 +217,27 @@
                 success: function(response) {
                     $('#inviteMemberTable').removeClass('loading');
                     if (response.status === 'success' && response.data) {
-                        let processedData = processMemberData(response.data).filter(member =>
-                            !invitedMembers.has(member.id)
-                        );
+                        invitedMembers.clear();
+                        invitedFamilyMembers.clear();
+
+                        console.log('Server Response:', response);
+
+                        // Process the checked field from the response
+                        response.data.forEach(member => {
+                            if (member.checked === "true" || member.checked === true) {
+                                invitedMembers.add(String(member.id));
+                                console.log(`Added member_id to invited from checked field: ${member.id}`);
+                            }
+                            if (member.family_member_id && (member.checked === "true" || member.checked === true)) {
+                                invitedFamilyMembers.add(String(member.family_member_id));
+                                console.log(`Added family_member_id to invited from checked field: ${member.family_member_id}`);
+                            }
+                        });
+
+                        console.log('Invited Members Set:', Array.from(invitedMembers));
+                        console.log('Invited Family Members Set:', Array.from(invitedFamilyMembers));
+
+                        let processedData = processMemberData(response.data);
                         if (!memberTable) {
                             memberTable = initializeTable(processedData);
                         } else {
@@ -319,7 +334,7 @@
                     let fullAddress = [row.address_1, row.address_2, row.road, row.landmark, row.city_name, row.state, row.pincode].filter(Boolean).join(', ');
 
                     members[row.id] = {
-                        id: row.id,
+                        id: String(row.id),
                         contact_name: fullName,
                         contact_no: row.mobile_1 || row.contact_1 || '',
                         address: fullAddress,
@@ -331,7 +346,7 @@
 
                 if (row.family_member_id) {
                     members[row.id].family_members.push({
-                        id: row.family_member_id,
+                        id: String(row.family_member_id),
                         name: row.family_member_name,
                         contact: row.family_member_mobile_no
                     });
@@ -347,17 +362,25 @@
                         "data": null,
                         "orderable": false,
                         "render": function(data) {
-                            return data ? '<input type="checkbox" class="row-check" data-id="' + data.id + '">' : ''
+                            let isInvited = invitedMembers.has(String(data.id));
+                            let invitedMark = isInvited ? '<i class="fas fa-check text-success me-2"></i>' : ''; // Tick mark for invited main members
+                            console.log(`Member ${data.id}: isInvited=${isInvited}`);
+                            return data ? `<input type="checkbox" class="row-check" data-id="${data.id}">` : '';
                         }
                     },
                     {
                         "data": null,
                         "render": function(data, type, row, meta) {
-                            return data ? (meta.row + 1) : ''
+                            return data ? (meta.row + 1) : '';
                         }
                     },
                     {
-                        "data": "contact_name"
+                        "data": null,
+                        "render": function(data) {
+                            let isInvited = invitedMembers.has(String(data.id));
+                            let invitedMark = isInvited ? '<i class="fas fa-check text-success me-2"></i>' : ''; // Tick mark for invited main members
+                            return invitedMark + data.contact_name;
+                        }
                     },
                     {
                         "data": "contact_no"
@@ -588,7 +611,7 @@
                         member_id: rowData.id,
                         family_member_id: null
                     });
-                    invitedMembers.add(rowData.id);
+                    invitedMembers.add(String(rowData.id));
 
                     $(`.family-table[data-row="${rowIndex}"] .family-check:checked`).each(function() {
                         let familyMemberId = $(this).data('family-id');
@@ -597,6 +620,8 @@
                             member_id: rowData.id,
                             family_member_id: familyMemberId
                         });
+                        invitedFamilyMembers.add(String(familyMemberId));
+                        console.log(`Added family_member_id ${familyMemberId} to invites`);
                     });
                 });
 
@@ -657,7 +682,6 @@
         }
 
         $('#eventSelect').on('change', function() {
-            invitedMembers.clear();
             loadMembers();
         });
 

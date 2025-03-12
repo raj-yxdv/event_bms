@@ -10,9 +10,9 @@ $state = $conn->query($state);
 $states = $state->fetch_all(MYSQLI_ASSOC);
 // print_r($states);
 
-$city = "SELECT * FROM `cities` ORDER BY `city` ASC";
-$city = $conn->query($city);
-$cities = $city->fetch_all(MYSQLI_ASSOC);
+// $city = "SELECT * FROM `cities` ORDER BY `city` ASC";
+// $city = $conn->query($city);
+// $cities = $city->fetch_all(MYSQLI_ASSOC);
     // print_r( $cities);
 ;
 
@@ -111,7 +111,7 @@ $subCategories = $subCategories->fetch_all(MYSQLI_ASSOC);
     <div class="form-row">
         <div class="form-group col-md-6">
             <label for="category">Category <span style="color: red;">*</span></label><br>
-            <select class="form-control membersubcategory" name="category_id" id="category_id">
+            <select class="form-select membersubcategory" name="category_id" id="category_id">
                 <option value="">Select Category</option>
                 <?php foreach ($categories as $category): ?>
                     <option value="<?php echo $category['id']; ?>">
@@ -124,7 +124,7 @@ $subCategories = $subCategories->fetch_all(MYSQLI_ASSOC);
 
         <div class="form-group col-md-6">
             <label for="subCategory_id">Sub Category</label><br>
-            <select class="form-control" name="subCategory_id" id="subCategory_id">
+            <select class="form-select" name="subCategory_id" id="subCategory_id">
                 <option value="">Select Sub Category</option>
             </select>
         </div>

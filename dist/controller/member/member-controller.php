@@ -18,7 +18,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['todo']) && $_POST['to
     // Contact number validation
     if (empty($_POST['contact1'])) {
         $errors['contact1'] = "Contact Person is required.";
-    } 
+    }
 
     // Mobile number validation
     if (empty($_POST['mobile1'])) {
@@ -76,8 +76,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['todo']) && $_POST['to
     $middleName = isset($_POST['middleName']) ? $conn->real_escape_string($_POST['middleName']) : NULL;
     $lastName = $conn->real_escape_string($_POST['lastName']);
     $email = isset($_POST['email']) ? $conn->real_escape_string($_POST['email']) : NULL;
-    $contact1 = substr(trim($_POST['contact1']), 0, 10);
-    $contact2 = !empty($_POST['contact2']) ? substr(trim($_POST['contact2']), 0, 10) : NULL;
+    $contact1 = trim($_POST['contact1']);
+    $contact2 = !empty($_POST['contact2']) ? trim($_POST['contact2']) : NULL;
     $mobile1 = substr(trim($_POST['mobile1']), 0, 10);
     $mobile2 = !empty($_POST['mobile2']) ? substr(trim($_POST['mobile2']), 0, 10) : NULL;
     $address1 = isset($_POST['address1']) ? $conn->real_escape_string($_POST['address1']) : NULL;

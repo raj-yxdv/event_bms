@@ -98,7 +98,6 @@
                                 <!-- Data will be inserted via AJAX -->
                             </tbody>
                         </table>
-
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -199,6 +198,11 @@
                 dataType: "json",
                 error: function(xhr, status, error) {
                     console.error("AJAX Error:", xhr.responseText);
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error',
+                        text: 'Failed to load events. Please try again.',
+                    });
                 }
             },
             columns: [{
@@ -228,7 +232,9 @@
                 </button>
                 <button class="btn btn-danger delete-btn btn-sm" data-id="${row.id}">
                     <i class="fa fa-trash"></i>
-                </button>`
+                </button>
+                <input type="radio" name="eventSelect" class="event-radio ms-2" data-id="${row.id}" title="Set Default" style="vertical-align: middle;" ${row.is_active == "YES" ? 'checked' : ''}>
+            `
                 }
             ],
             responsive: true,
@@ -238,6 +244,48 @@
             }
         });
 
+        // Handle radio button selection
+        $('#eventTable').on('change', '.event-radio', function() {
+            if (this.checked) { // Only proceed if the radio button is checked
+                const eventId = $(this).data('id');
+                const value = "YES";
+
+                // AJAX request to send the "YES" value
+                $.ajax({
+                    url: "../controller/event/set-default-event.php",
+                    type: "POST",
+                    data: {
+                        event_id: eventId,
+                        is_default: value
+                    },
+                    dataType: "json",
+                    success: function(response) {
+                        if (response.status === "success") {
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'Success',
+                                text: 'Event set as default successfully!',
+                                timer: 2000,
+                                timerProgressBar: true
+                            });
+                        } else {
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Error',
+                                text: response.message || 'Failed to set event as default.',
+                            });
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Error',
+                            text: 'An error occurred while setting the default event. Please try again.',
+                        });
+                    }
+                });
+            }
+        });
         // Handle invited members modal
         $('#eventTable').on('click', '.event-invites', function() {
             var eventId = $(this).data('id');
@@ -568,10 +616,13 @@
         });
 
         $('#editEventModal #eventForm').submit(function(e) {
-            e.preventDefault();
+            e.preventDefault(); // This prevents the form from being submitted traditionally.
+            $("#editEventModal .invalid-feedback").empty();
+            $("#editEventModal .form-control").removeClass("is-invalid");
             var editStartDate = $('#editEventModal #eventStartDate').val();
             var editEndDate = $('#editEventModal #eventEndDate').val();
 
+            // Validate the dates
             if (editEndDate < editStartDate) {
                 Swal.fire({
                     title: "Invalid Date!",
@@ -582,12 +633,14 @@
                 return;
             }
 
+            // AJAX request for updating the event
             $.ajax({
                 url: "../controller/event/update-event.php",
-                type: "POST",
-                data: $(this).serialize(),
+                type: "POST", // Ensure the request is sent as POST
+                data: $(this).serialize(), // Serialize the form data
                 dataType: "json",
                 success: function(response) {
+                    console.log(response); // Debugging the response
                     if (response.success) {
                         Swal.fire({
                             title: "Updated!",
@@ -598,11 +651,10 @@
                         });
                         $('#editEventModal').modal('hide');
                         eventTable.ajax.reload();
-                    } else {
-                        Swal.fire({
-                            title: "Error!",
-                            text: response.message,
-                            icon: "error"
+                    } else if (response.errors) {
+                        $.each(response.errors, function(field, message) {
+                            $("#editEventModal #" + field + "Error").text(message); // Show the error message
+                            $("#editEventModal #" + field).addClass(" editEventModal is-invalid"); // Mark the field as invalid
                         });
                     }
                 },
@@ -616,6 +668,7 @@
                 }
             });
         });
+
 
         // Delete Event Handler (unchanged)
         $('#eventTable').on('click', '.delete-btn', function() {

@@ -25,19 +25,25 @@ $current_page = basename($_SERVER['PHP_SELF']);
         </li>
 
         <!-- Master Menu -->
-        <li class="nav-item <?= ($current_page == 'members.php' || $current_page == 'events.php' || $current_page == 'categories.php') ? 'menu-open' : '' ?>">
+        <li class="nav-item <?= in_array($current_page, ['members.php', 'place.php', 'events.php', 'categories.php']) ? 'menu-open' : '' ?>">
           <a href="#" class="nav-link">
             <p>
-            <i class="fa fa-database" aria-hidden="true"></i>
-            Master
+              <i class="fa fa-database" aria-hidden="true"></i>
+              Master
               <i class="nav-arrow bi bi-chevron-right"></i>
             </p>
           </a>
           <ul class="nav nav-treeview">
-          <li class="nav-item">
+            <li class="nav-item">
               <a href="categories.php" class="nav-link <?= ($current_page == 'categories.php') ? 'active' : '' ?>">
                 <i class="nav-icon bi bi-record-circle-fill <?= ($current_page == 'categories.php') ? 'text-primary' : '' ?>"></i>
                 <p>Categories</p>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a href="place.php" class="nav-link <?= ($current_page == 'place.php') ? 'active' : '' ?>">
+                <i class="nav-icon bi bi-record-circle-fill <?= ($current_page == 'place.php') ? 'text-primary' : '' ?>"></i>
+                <p>Place</p>
               </a>
             </li>
             <li class="nav-item">
@@ -52,9 +58,9 @@ $current_page = basename($_SERVER['PHP_SELF']);
                 <p>Event</p>
               </a>
             </li>
-            
           </ul>
         </li>
+
         <li class="nav-item">
           <a href="invites.php" class="nav-link">
             <p>
@@ -64,17 +70,41 @@ $current_page = basename($_SERVER['PHP_SELF']);
             </p>
           </a>
         </li>
-        <li class="nav-item">
-          <a href="guest-management.php" class="nav-link">
+        <li class="nav-item <?= in_array($current_page, ['guest-management.php', 'stay-management.php']) ? 'menu-open' : '' ?>">
+          <a href="#" class="nav-link">
             <p>
-            <i class="fa fa-users" aria-hidden="true"></i>
-            Guest Management
+              <i class='fa fa-bed'></i>
+              Management
+              <i class="nav-arrow bi bi-chevron-right"></i>
+            </p>
+          </a>
+          <ul class="nav nav-treeview">
+            <li class="nav-item">
+              <a href="guest-management.php" class="nav-link <?= ($current_page == 'guest-management.php') ? 'active' : '' ?>">
+                <i class="nav-icon bi bi-record-circle-fill <?= ($current_page == 'guest-management.php') ? 'text-primary' : '' ?>"></i>
+                <p>Travell</p>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a href="stay-management.php" class="nav-link <?= ($current_page == 'stay-management.php') ? 'active' : '' ?>">
+                <i class="nav-icon bi bi-record-circle-fill <?= ($current_page == 'stay-management.php') ? 'text-primary' : '' ?>"></i>
+                <p>Stay</p>
+              </a>
+            </li>
+          </ul>
+        </li>
+
+
+        <li class="nav-item">
+          <a href="#" class="nav-link">
+            <p>
+              <i class="fa fa-file"></i>
+              Reports
               <!-- <i class="nav-arrow bi bi-chevron-right"></i> -->
             </p>
           </a>
         </li>
 
-        
       </ul>
     </nav>
   </div>

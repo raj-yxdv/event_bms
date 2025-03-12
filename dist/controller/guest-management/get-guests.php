@@ -73,7 +73,7 @@ foreach ($rows as $row) {
             "id" => $memberId,
             "name" => $fullName,
             "contact_name" => $fullName,
-            "contact_no" => $row['contact_1'],
+            "contact_no" => $row['mobile_1'],
             "family_members" => []
         ];
         // Add all other fields from members table

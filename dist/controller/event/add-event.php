@@ -16,7 +16,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && $_POST['event'] === "addEvent") {
         $response['errors']['eventName'] = "Event name is required.";
     }
     if (empty($place)) {
-        $response['errors']['eventName'] = "Event Place is required.";
+        $response['errors']['eventPlace'] = "Event Place is required.";
     }
     if (empty($start_date)) {
         $response['errors']['eventStartDate'] = "Start date is required.";
