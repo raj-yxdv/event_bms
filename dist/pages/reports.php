@@ -81,10 +81,7 @@
             reportsTable = $('#reportsTable').DataTable({
                 "destroy": true,
                 "columns": [
-                    {
-                        data: null,
-                        width: "20px"
-                    },
+                    { data: null, width: "20px" },
                     { data: "last_name" },
                     { data: "family_member_name" },
                     { data: "family_member_mobile_no" },
@@ -96,18 +93,14 @@
                 "rowCallback": function (row, data, index) {
                     $('td:eq(0)', row).html(index + 1);
 
-                    $(row).off('click').on('click', function () {
-                        if ($(this).hasClass('shown')) {
+                    // Create and append the child row
+                    const detailsHtml = formatDetails(data);
+                    const childRow = $(detailsHtml);
+                    $(row).after(childRow);
 
-                            // $(this).hasClass('shown')
-                            $(this).removeClass('shown');
-                            $(this).next('.details-row').remove();
-                        } else {
-                            $(this).addClass('shown');
-                            const detailsHtml = formatDetails(data);
-                            $(this) .after(detailsHtml);
-                        }
-                    });
+                    // Make sure the child row is visible
+                    const api = new $.fn.dataTable.Api(reportsTable);
+                    api.row(row).child(childRow).show();
                 }
             });
         }
@@ -116,40 +109,38 @@
             const arrivalDetails = formatTransportDetails(data, 'arrival');
             const departureDetails = formatTransportDetails(data, 'departure');
 
-            // Split comma-separated stay details
-            const places = (data.place_names || '-').split(',');
+            const places = (data.place_names || '-').split(',').map((place, index) => {
+                const categories = (data.place_category_names || '-').split(',');
+                return `${place.trim()} ${categories[index] || ''}`.trim();
+            });
             const rooms = (data.place_room_no || '-').split(',');
             const addresses = (data.place_address || '-').split(',');
             const checkIns = (data.check_in_date || '-').split(',');
             const checkOuts = (data.check_out_date || '-').split(',');
             const contacts = (data.place_contacts || '-').split(',');
 
-            // Get the maximum number of stays
             const stayCount = Math.max(places.length, rooms.length, addresses.length,
                 checkIns.length, checkOuts.length, contacts.length);
 
-            // Generate stay details
             let stayDetails = '';
             if (stayCount <= 1) {
-                // Single stay - no heading
                 stayDetails = `
-                <div class="stay-block">
-                    <ul>
-                        <li>Place: ${places[0] || '-'}</li>
-                        <li>Room: ${rooms[0] || '-'}</li>
-                        <li>Address: ${addresses[0] || '-'}</li>
-                        <li>Check in: ${checkIns[0] || '-'}</li>
-                        <li>Check out: ${checkOuts[0] || '-'}</li>
-                        <li>Contact: ${contacts[0] || '-'}</li>
-                    </ul>
-                </div>
-            `;
+                    <div class="stay-block">
+                        <ul>
+                            <li>Place: ${places[0] || '-'}</li>
+                            <li>Room: ${rooms[0] || '-'}</li>
+                            <li>Address: ${addresses[0] || '-'}</li>
+                            <li>Check in: ${checkIns[0] || '-'}</li>
+                            <li>Check out: ${checkOuts[0] || '-'}</li>
+                            <li>Contact: ${contacts[0] || '-'}</li>
+                        </ul>
+                    </div>
+                `;
             } else {
-                // Multiple stays - with numbered headings
                 for (let i = 0; i < stayCount; i++) {
                     stayDetails += `
                     <div class="stay-block">
-                        <h4>     ${i + 1}</h4>
+                        <h4> ${i + 1}</h4>
                         <ul>
                             <li>Place: ${places[i] || '-'}</li>
                             <li>Room: ${rooms[i] || '-'}</li>
@@ -164,23 +155,23 @@
             }
 
             return `
-            <tr class="details-row">
-                <td colspan="8">
-                    <table width="100%">
-                        <tr>
-                            <th>Arrival</th>
-                            <th>Departure</th>
-                            <th>Stay</th>
-                        </tr>
-                        <tr>
-                            <td>${arrivalDetails}</td>
-                            <td>${departureDetails}</td>
-                            <td>${stayDetails}</td>
-                        </tr>
-                    </table>
-                </td>
-            </tr>
-        `;
+    <tr class="details-row">
+        <td colspan="8">
+            <table width="100%">
+                <tr>
+                    <th>Arrival</th>
+                    <th>Stay</th>
+                    <th>Departure</th>
+                </tr>
+                <tr>
+                    <td>${arrivalDetails}</td>
+                    <td>${stayDetails}</td>
+                    <td>${departureDetails}</td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+`;
         }
 
         function formatTransportDetails(data, type) {
@@ -190,37 +181,37 @@
             switch (mode) {
                 case 'air':
                     details += `
-                    <li>Air</li>
-                    <li>Flight No: ${data[`${type}_flight_no`] || '-'}</li>
-                    <li>Flight Name: ${data[`${type}_flight_name`] || '-'}</li>
-                    <li>Airport: ${data[`${type}_airport`] || '-'}</li>
-                    <li>Terminal: ${data[`${type}_terminal`] || '-'}</li>
-                    <li>Time: ${data[`${type}_air_to${type === 'arrival' ? 'a' : 'd'}`] || '-'}</li>
-                `;
+            <li>Air</li>
+            <li>Flight No: ${data[`${type}_flight_no`] || '-'}</li>
+            <li>Flight Name: ${data[`${type}_flight_name`] || '-'}</li>
+            <li>Airport: ${data[`${type}_airport`] || '-'}</li>
+            <li>Terminal: ${data[`${type}_terminal`] || '-'}</li>
+            <li>Time: ${data[`${type}_air_to${type === 'arrival' ? 'a' : 'd'}`] || '-'}</li>
+        `;
                     break;
                 case 'train':
                     details += `
-                    <li>Train</li>
-                    <li>Train No: ${data[`${type}_train_no`] || '-'}</li>
-                    <li>Train Name: ${data[`${type}_train_name`] || '-'}</li>
-                    <li>Station: ${data[`${type}_station`] || '-'}</li>
-                    <li>Time: ${data[`${type}_train_to${type === 'arrival' ? 'a' : 'd'}`] || '-'}</li>
-                `;
+            <li>Train</li>
+            <li>Train No: ${data[`${type}_train_no`] || '-'}</li>
+            <li>Train Name: ${data[`${type}_train_name`] || '-'}</li>
+            <li>Station: ${data[`${type}_station`] || '-'}</li>
+            <li>Time: ${data[`${type}_train_to${type === 'arrival' ? 'a' : 'd'}`] || '-'}</li>
+        `;
                     break;
                 case 'road':
                     if (data[`${type}_road_type`] === 'bus') {
                         details += `
-                        <li>Bus</li>
-                        <li>Bus No: ${data[`${type}_bus_no`] || '-'}</li>
-                        <li>Bus Name: ${data[`${type}_bus_name`] || '-'}</li>
-                        <li>Bus Stop: ${data[`${type}_bus_stop`] || '-'}</li>
-                        <li>Time: ${data[`${type}_bus_to${type === 'arrival' ? 'a' : 'd'}`] || '-'}</li>
-                    `;
+                <li>Bus</li>
+                <li>Bus No: ${data[`${type}_bus_no`] || '-'}</li>
+                <li>Bus Name: ${data[`${type}_bus_name`] || '-'}</li>
+                <li>Bus Stop: ${data[`${type}_bus_stop`] || '-'}</li>
+                <li>Time: ${data[`${type}_bus_to${type === 'arrival' ? 'a' : 'd'}`] || '-'}</li>
+            `;
                     } else {
                         details += `
-                        <li>Self</li>
-                        <li>Time: ${data[`${type}_to${type === 'arrival' ? 'a' : 'd'}`] || '-'}</li>
-                    `;
+                <li>Self</li>
+                <li>Time: ${data[`${type}_to${type === 'arrival' ? 'a' : 'd'}`] || '-'}</li>
+            `;
                     }
                     break;
                 default:
@@ -292,9 +283,10 @@
                 dataType: 'json',
                 success: function (response) {
                     if (response.status === 'success' && response.data) {
-                        if (!reportsTable) {
-                            initializeDataTable();
+                        if (reportsTable) {
+                            reportsTable.destroy();
                         }
+                        initializeDataTable();
                         $('#reportsTable').show();
                         reportsTable.clear().rows.add(response.data).draw();
                     }
@@ -306,7 +298,15 @@
         }
 
         $('#eventSelect').on('change', function () {
-            loadMembers($(this).val());
+            const eventId = $(this).val();
+            if (eventId) {
+                loadMembers(eventId);
+            } else {
+                $('#reportsTable').hide();
+                if (reportsTable) {
+                    reportsTable.clear().draw();
+                }
+            }
         });
 
         loadEvents();
