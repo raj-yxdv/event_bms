@@ -25,7 +25,7 @@ $current_page = basename($_SERVER['PHP_SELF']);
         </li>
 
         <!-- Master Menu -->
-        <li class="nav-item <?= in_array($current_page, ['members.php', 'place.php', 'events.php', 'categories.php']) ? 'menu-open' : '' ?>">
+        <li class="nav-item <?= in_array($current_page, ['members.php', 'place.php', 'events.php','gift.php', 'categories.php']) ? 'menu-open' : '' ?>">
           <a href="#" class="nav-link">
             <p>
               <i class="fa fa-database" aria-hidden="true"></i>
@@ -44,6 +44,12 @@ $current_page = basename($_SERVER['PHP_SELF']);
               <a href="place.php" class="nav-link <?= ($current_page == 'place.php') ? 'active' : '' ?>">
                 <i class="nav-icon bi bi-record-circle-fill <?= ($current_page == 'place.php') ? 'text-primary' : '' ?>"></i>
                 <p>Place</p>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a href="gift.php" class="nav-link <?= ($current_page == 'gift.php') ? 'active' : '' ?>">
+                <i class="nav-icon bi bi-record-circle-fill <?= ($current_page == 'gift.php') ? 'text-primary' : '' ?>"></i>
+                <p>Gift</p>
               </a>
             </li>
             <li class="nav-item">
@@ -70,7 +76,7 @@ $current_page = basename($_SERVER['PHP_SELF']);
             </p>
           </a>
         </li>
-        <li class="nav-item <?= in_array($current_page, ['guest-management.php', 'stay-management.php']) ? 'menu-open' : '' ?>">
+        <!-- <li class="nav-item <?= in_array($current_page, ['guest-management.php', 'stay-management.php']) ? 'menu-open' : '' ?>">
           <a href="#" class="nav-link">
             <p>
               <i class='fa fa-bed'></i>
@@ -92,11 +98,11 @@ $current_page = basename($_SERVER['PHP_SELF']);
               </a>
             </li>
           </ul>
-        </li>
+        </li> -->
 
 
         <li class="nav-item">
-          <a href="#" class="nav-link">
+          <a href="reports.php" class="nav-link">
             <p>
               <i class="fa fa-file"></i>
               Reports

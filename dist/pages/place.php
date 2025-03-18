@@ -35,8 +35,44 @@ if (isset($_SESSION['alert'])) {
         </div>
     </div>
 
+    <div class="modal fade" id="arrivalDetailsModal" tabindex="-1" aria-labelledby="arrivalDetailsLabel"
+        aria-hidden="true">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="arrivalDetailsLabel">Arrival Details</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="arrivalDetailsForm">
+                        <input type="hidden" name="memberId" id="arrivalMemberId">
+                        <input type="hidden" name="familyMemberId" id="arrivalFamilyMemberId">
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <label for="travelMode">Travel Mode</label>
+                                <select id="travelMode" class="form-select" required>
+                                    <option value="">Select Travel Mode</option>
+                                    <option value="air">Air</option>
+                                    <option value="train">Train</option>
+                                    <option value="road">Road</option>
+                                </select>
+                            </div>
+                            <div class="col-md-8" id="dynamicFields"></div>
+                        </div>
+                        <div class="row" id="arrivalDetailsRow"></div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary" id="saveArrivalDetails">Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div class="dt-layout-row">
-        <button type="button" class="btn btn-primary mx-3 mt-3 btn-sm" data-bs-toggle="modal" data-bs-target="#placeModal">
+        <button type="button" class="btn btn-primary mx-3 mt-3 btn-sm" data-bs-toggle="modal"
+            data-bs-target="#placeModal">
             <i class="bi bi-plus-lg"></i> Add
         </button>
     </div>
@@ -60,6 +96,7 @@ if (isset($_SESSION['alert'])) {
                     <th>Sr.No</th>
                     <th>Place Name</th>
                     <th>Place Type</th>
+                    <th>Place Contact</th>
                     <th>Actions</th>
                 </tr>
             </thead>
@@ -72,15 +109,16 @@ if (isset($_SESSION['alert'])) {
 
 <?php include 'layout/footer.php'; ?>
 <script>
-    $(document).ready(function() {
-        // Load place types into the dropdown
+    $(document).ready(function () {
+        
+
         function loadPlaceTypes(selectedId = null) {
             return new Promise((resolve, reject) => {
                 $.ajax({
                     url: "../controller/place/get-place-types.php",
                     type: 'GET',
                     dataType: 'json',
-                    success: function(response) {
+                    success: function (response) {
                         console.log('Place types loaded:', response); // Debug
                         $('#placeType').empty().append('<option value="">Please select type</option>');
                         response.forEach(place => {
@@ -89,7 +127,7 @@ if (isset($_SESSION['alert'])) {
                         });
                         resolve();
                     },
-                    error: function(xhr, status, error) {
+                    error: function (xhr, status, error) {
                         console.error("Error loading place types:", status, error, xhr.responseText);
                         reject(error);
                     }
@@ -103,29 +141,33 @@ if (isset($_SESSION['alert'])) {
                 url: '../controller/place/get-places.php',
                 type: "GET",
                 dataType: "json",
-                error: function(xhr, status, error) {
+                error: function (xhr, status, error) {
                     console.error("DataTable AJAX Error:", status, error, xhr.responseText);
                 }
             },
             columns: [{
-                    data: null,
-                    render: (data, type, row, meta) => meta.row + 1,
-                    width: "20px"
-                },
-                {
-                    data: 'place_name'
-                },
-                {
-                    data: 'place_type_name'
-                },
-                {
-                    data: null,
-                    render: function(data, type, row) {
-                        return `
+                data: null,
+                render: (data, type, row, meta) => meta.row + 1,
+                width: "20px"
+            },
+            {
+                data: 'place_name'
+            },
+            {
+                data: 'place_type_name'
+            },
+            {
+                data: 'place_contact'
+            },
+            {
+                data: null,
+                render: function (data, type, row) {
+                    return `
                         <button class="btn btn-warning btn-sm edit-btn" 
                                 data-id="${data.id}" 
                                 data-place-name="${row.place_name}" 
-                                data-place-type-id="${row.place_type_id}">
+                                data-place-type-id="${row.place_type_id}"
+                                data-place-contact="${row.place_contact}">
                             <i class="fa fa-edit"></i>
                         </button>
                         <button class="btn btn-danger btn-sm delete-btn" 
@@ -133,8 +175,8 @@ if (isset($_SESSION['alert'])) {
                             <i class="fa fa-trash"></i>
                         </button>
                     `;
-                    }
                 }
+            }
             ],
             responsive: true,
             language: {
@@ -143,19 +185,21 @@ if (isset($_SESSION['alert'])) {
         });
 
         // Edit Button Click Handler
-        $('#placeTable').on('click', '.edit-btn', function() {
+        $('#placeTable').on('click', '.edit-btn', function () {
             const id = $(this).data('id');
             const placeName = $(this).data('place-name');
             const placeTypeId = $(this).data('place-type-id');
-
+            const placeContact = $(this).data('place-contact')
             console.log("Editing place:", {
                 id,
                 placeName,
-                placeTypeId
+                placeTypeId,
+                placeContact
             });
 
             $('#placeId').val(id);
             $('#eventPlace').val(placeName);
+            $('#placeContact').val(placeContact);
             $('#placeModalLabel').text('Update Place');
 
             loadPlaceTypes(placeTypeId).then(() => {
@@ -166,7 +210,7 @@ if (isset($_SESSION['alert'])) {
         });
 
         // Add Place Button Click Handler
-        $('.btn-primary[data-bs-toggle="modal"]').click(function() {
+        $('.btn-primary[data-bs-toggle="modal"]').click(function () {
             console.log('Add button clicked'); // Debug
             resetForm();
             loadPlaceTypes().then(() => {
@@ -185,12 +229,12 @@ if (isset($_SESSION['alert'])) {
         }
 
         // Close Modal Event - Clear Form & Errors
-        $('#placeModal').on('hidden.bs.modal', function() {
+        $('#placeModal').on('hidden.bs.modal', function () {
             resetForm();
         });
 
         // Form Submission Handler
-        $('#eventForm').on('submit', function(e) {
+        $('#eventForm').on('submit', function (e) {
             e.preventDefault();
 
             let eventPlace = $('#eventPlace').val().trim();
@@ -232,7 +276,7 @@ if (isset($_SESSION['alert'])) {
                 type: 'POST',
                 data: formData,
                 dataType: 'json',
-                success: function(response) {
+                success: function (response) {
                     console.log('Server response:', response); // Debug
                     if (response.success) {
                         Swal.fire({
@@ -253,7 +297,7 @@ if (isset($_SESSION['alert'])) {
                         });
                     }
                 },
-                error: function(xhr, status, error) {
+                error: function (xhr, status, error) {
                     console.error("Form submission error:", status, error, xhr.responseText);
                     Swal.fire({
                         icon: 'error',
@@ -264,6 +308,61 @@ if (isset($_SESSION['alert'])) {
                 }
             });
         });
+
+        $('#placeTable').on('click', '.delete-btn', function () {
+            const id = $(this).data('id');
+            // console.log("id", id );
+            Swal.fire({
+                title: "Are you sure?",
+                text: "This action cannot be undone!",
+                icon: "warning",
+                showCancelButton: true,
+                confirmButtonColor: "#d33",
+                cancelButtonColor: "#3085d6",
+                confirmButtonText: "Yes, delete it!",
+                cancelButtonText: "No"
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.ajax({
+                        url: '../controller/place/delete-place.php',
+                        type: 'POST',
+                        data: { id: id },
+                        dataType: 'json',
+                        success: function (response) {
+                            console.log('Server response:', response); // Debug
+                            if (response.success) {
+                                Swal.fire({
+                                    icon: 'success',
+                                    title: 'Success',
+                                    text: response.message,
+                                    confirmButtonText: 'OK'
+                                }).then(() => {
+                                    placeTable.ajax.reload();
+                                    $('#placeModal').modal('hide');
+                                });
+                            } else {
+                                Swal.fire({
+                                    icon: 'error',
+                                    title: 'Error',
+                                    text: response.message || 'Something went wrong.',
+                                    confirmButtonText: 'OK'
+                                });
+                            }
+                        },
+                        error: function (xhr, status, error) {
+                            console.error("Form submission error:", status, error, xhr.responseText);
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Error',
+                                text: 'Failed to submit data: ' + error,
+                                confirmButtonText: 'OK'
+                            });
+                        }
+                    });
+                }
+            });
+        });
+
 
         // Load place types on page load
         loadPlaceTypes().then(() => {

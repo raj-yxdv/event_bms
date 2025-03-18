@@ -336,9 +336,10 @@
                 text: categoryType === 'Main Category' ? "This will delete the main category and its subcategories!" : "This will delete the subcategory!",
                 icon: 'warning',
                 showCancelButton: true,
-                confirmButtonColor: '#3085d6',
-                cancelButtonColor: '#d33',
-                confirmButtonText: 'Yes, delete it!'
+                confirmButtonColor: '#d33',
+                cancelButtonColor: '#3085d6',
+                confirmButtonText: 'Yes, delete it!',
+                cancelButtonText: 'No'
             }).then((result) => {
                 if (result.isConfirmed) {
                     let url = categoryType === 'Main Category' ? '../controller/categories/delete-categories.php' : '../controller/sub-category/delete-sub-category.php';

@@ -5,6 +5,7 @@ $data = $_POST;
 $placeId = $data['placeId'];
 $placeName = trim($data['eventPlace']);
 $placeType = $data['placeType'];
+$contact = $data['placeContact'];
 // print_r($data);
 // exit;
 
@@ -19,9 +20,13 @@ if (empty($placeType)) {
     echo json_encode(['success' => false, 'message' => 'Place Type is required.']);
     exit;
 }
+if (empty($contact)) {
+    echo json_encode(['success' => false, 'message' => 'Place Contact is required.']);
+    exit;
+}
 
 // Update in database
-$sql = "UPDATE places SET place_name = '$placeName', place_type_id = '$placeType' WHERE id = $placeId";
+$sql = "UPDATE places SET place_name = '$placeName', place_type_id = '$placeType',place_contact = '$contact' WHERE id = $placeId";
 // echo $sql;
 
 if ($conn->query($sql) === TRUE) {

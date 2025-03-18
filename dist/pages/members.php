@@ -29,7 +29,8 @@ if (isset($_SESSION['alert'])) {
     </div>
     <!-- Button to Open the Modal -->
     <div class="dt-layout-row">
-        <button type="button" class="btn btn-primary mx-3 mt-3 btn-sm" data-bs-toggle="modal" data-bs-target="#addmember">
+        <button type="button" class="btn btn-primary mx-3 mt-3 btn-sm" data-bs-toggle="modal"
+            data-bs-target="#addmember">
             <i class="bi bi-plus-lg"></i> Add
         </button>
     </div>
@@ -142,7 +143,7 @@ if (isset($_SESSION['alert'])) {
         });
     <?php endif; ?>
 
-    $(document).ready(function() {
+    $(document).ready(function () {
         // Initialize DataTable
         $('#memberTable').DataTable({
             "paging": true,
@@ -156,7 +157,7 @@ if (isset($_SESSION['alert'])) {
         });
 
         // Category change handler for both add and edit forms
-        $('.membersubcategory, #editMember #category_id').change(function() {
+        $('.membersubcategory, #editMember #category_id').change(function () {
             let categoryId = $(this).val();
             let $subCategory = $(this).closest('form').find('#subCategory_id');
 
@@ -168,25 +169,25 @@ if (isset($_SESSION['alert'])) {
                         category_id: categoryId
                     },
                     dataType: 'json',
-                    success: function(response) {
+                    success: function (response) {
                         console.log('Subcategories response on change:', response);
                         if (response.status === 'success') {
                             $subCategory.empty();
                             $subCategory.append('<option value="">Select Sub Category</option>');
 
-                            $.each(response.data, function(index, subcategory) {
+                            $.each(response.data, function (index, subcategory) {
                                 $subCategory.append(
                                     $('<option>')
-                                    .val(subcategory.id)
-                                    .text(subcategory.sub_category_name)
-                                    .data('subcategory', subcategory)
+                                        .val(subcategory.id)
+                                        .text(subcategory.sub_category_name)
+                                        .data('subcategory', subcategory)
                                 );
                             });
                         } else {
                             console.log('No success status in subcategory response');
                         }
                     },
-                    error: function(xhr, status, error) {
+                    error: function (xhr, status, error) {
                         console.log('Error loading subcategories:', error);
                     }
                 });
@@ -197,13 +198,13 @@ if (isset($_SESSION['alert'])) {
         });
 
         // Subcategory change handler
-        $('#subCategory_id').on('change', function() {
+        $('#subCategory_id').on('change', function () {
             let selectedSubcategoryData = $(this).find(':selected').data('subcategory');
             console.log('Full subcategory data:', selectedSubcategoryData);
         });
 
         // Reset Add Member Modal on Close
-        $('#addmember').on('hidden.bs.modal', function() {
+        $('#addmember').on('hidden.bs.modal', function () {
             $(this).find('form')[0].reset();
             $('#subCategory_id').empty();
             $('#subCategory_id').append('<option value="">Select Sub Category</option>');
@@ -215,7 +216,7 @@ if (isset($_SESSION['alert'])) {
         });
 
         // Reset Edit Member Modal on Close
-        $('#editMember').on('hidden.bs.modal', function() {
+        $('#editMember').on('hidden.bs.modal', function () {
             $(this).find('form')[0].reset();
             $('#editMember #subCategory_id').empty();
             $('#editMember #subCategory_id').append('<option value="">Select Sub Category</option>');
@@ -230,7 +231,7 @@ if (isset($_SESSION['alert'])) {
         });
 
         // Reset View Member Modal on Close
-        $('#viewMember').on('hidden.bs.modal', function() {
+        $('#viewMember').on('hidden.bs.modal', function () {
             $('#memberDetails').empty();
         });
     });
@@ -244,7 +245,7 @@ if (isset($_SESSION['alert'])) {
                 id: id
             },
             dataType: 'json',
-            success: function(response) {
+            success: function (response) {
                 console.log("View member response:", response);
 
                 if (response.status === 'success') {
@@ -356,7 +357,7 @@ if (isset($_SESSION['alert'])) {
                     });
                 }
             },
-            error: function() {
+            error: function () {
                 Swal.fire({
                     icon: 'error',
                     title: 'Error!',
@@ -375,7 +376,7 @@ if (isset($_SESSION['alert'])) {
                 id: id
             },
             dataType: 'json',
-            success: function(response) {
+            success: function (response) {
                 console.log("Member response:", response);
 
                 if (response.status === 'success') {
@@ -426,13 +427,13 @@ if (isset($_SESSION['alert'])) {
                                 category_id: member.category_id
                             },
                             dataType: 'json',
-                            success: function(subcatResponse) {
+                            success: function (subcatResponse) {
                                 if (subcatResponse.status === 'success') {
-                                    $.each(subcatResponse.data, function(index, subcategory) {
+                                    $.each(subcatResponse.data, function (index, subcategory) {
                                         $subCategory.append(
                                             $('<option>')
-                                            .val(subcategory.id)
-                                            .text(subcategory.sub_category_name)
+                                                .val(subcategory.id)
+                                                .text(subcategory.sub_category_name)
                                         );
                                     });
                                     if (member.sub_category_id) {
@@ -440,7 +441,7 @@ if (isset($_SESSION['alert'])) {
                                     }
                                 }
                             },
-                            error: function(xhr, status, error) {
+                            error: function (xhr, status, error) {
                                 console.log('Error loading subcategories:', error);
                             }
                         });
@@ -482,7 +483,7 @@ if (isset($_SESSION['alert'])) {
                     });
                 }
             },
-            error: function(xhr, status, error) {
+            error: function (xhr, status, error) {
                 Swal.fire({
                     icon: 'error',
                     title: 'Error!',
@@ -494,7 +495,7 @@ if (isset($_SESSION['alert'])) {
     }
 
     // Add member modal setup
-    $('#addmember').on('show.bs.modal', function() {
+    $('#addmember').on('show.bs.modal', function () {
         $(this).find('form')[0].reset();
         $('#subCategory_id').empty();
         $('#subCategory_id').append('<option value="">Select Sub Category</option>');
@@ -508,7 +509,7 @@ if (isset($_SESSION['alert'])) {
     });
 
     // Update Member Function
-    $('#editMember #updateMemberButton').on('click', function(e) {
+    $('#editMember #updateMemberButton').on('click', function (e) {
         e.preventDefault();
 
         let formData = $('#editMember form').serializeArray();
@@ -520,7 +521,7 @@ if (isset($_SESSION['alert'])) {
                 value: 'addmember'
             }),
             dataType: 'json',
-            success: function(response) {
+            success: function (response) {
                 console.log("Update response:", response);
                 if (response.success) {
                     Swal.fire({
@@ -539,7 +540,7 @@ if (isset($_SESSION['alert'])) {
 
                     if (response.errors) {
                         console.log("Validation errors:", response.errors);
-                        $.each(response.errors, function(field, error) {
+                        $.each(response.errors, function (field, error) {
                             let inputField = $('#editMember form [name="' + field + '"]');
                             if (inputField.length) {
                                 inputField.addClass('is-invalid');
@@ -556,7 +557,7 @@ if (isset($_SESSION['alert'])) {
                     });
                 }
             },
-            error: function(xhr, status, error) {
+            error: function (xhr, status, error) {
                 Swal.fire({
                     icon: 'error',
                     title: 'Error!',
@@ -576,7 +577,8 @@ if (isset($_SESSION['alert'])) {
             showCancelButton: true,
             confirmButtonColor: "#d33",
             cancelButtonColor: "#3085d6",
-            confirmButtonText: "Yes, delete it!"
+            confirmButtonText: "Yes, delete it!",
+            cancelButtonText: "No"
         }).then((result) => {
             if (result.isConfirmed) {
                 $.ajax({
@@ -586,7 +588,7 @@ if (isset($_SESSION['alert'])) {
                         id: memberId
                     },
                     dataType: "json",
-                    success: function(response) {
+                    success: function (response) {
                         if (response.success) {
                             Swal.fire({
                                 icon: 'success',
@@ -605,7 +607,7 @@ if (isset($_SESSION['alert'])) {
                             });
                         }
                     },
-                    error: function() {
+                    error: function () {
                         Swal.fire({
                             icon: 'error',
                             title: 'Error!',
@@ -617,9 +619,9 @@ if (isset($_SESSION['alert'])) {
         });
     }
 
-    $(document).ready(function() {
+    $(document).ready(function () {
         // Add Family Button Click Handler
-        $(document).on("click", "#addFamilyBtn", function() {
+        $(document).on("click", "#addFamilyBtn", function () {
             let $modal = $(this).closest('.modal');
             let $familyCountInput = $modal.find("#family_count");
             let $container = $modal.find("#familyFieldsContainer");
@@ -660,7 +662,7 @@ if (isset($_SESSION['alert'])) {
         });
 
         // Remove Family Member
-        $(document).on("click", ".remove-member", function() {
+        $(document).on("click", ".remove-member", function () {
             let $modal = $(this).closest('.modal');
             let memberId = $(this).data("id");
             $modal.find("#" + memberId).remove();
@@ -669,13 +671,13 @@ if (isset($_SESSION['alert'])) {
         });
 
         // Form Submission via AJAX
-        $("form").on("submit", function(e) {
+        $("form").on("submit", function (e) {
             e.preventDefault();
 
             let $form = $(this);
             let formData = $form.serializeArray();
             let familyMembers = [];
-            $form.find(".family-member").each(function(index) {
+            $form.find(".family-member").each(function (index) {
                 let name = $(this).find(`input[name="family_members[${index + 1}][name]"]`).val();
                 let mobile = $(this).find(`input[name="family_members[${index + 1}][mobile]"]`).val();
                 if (name && mobile) {
@@ -696,10 +698,10 @@ if (isset($_SESSION['alert'])) {
                 type: "POST",
                 data: formData,
                 dataType: "json",
-                beforeSend: function() {
+                beforeSend: function () {
                     $form.find("button[type='submit']").prop("disabled", true);
                 },
-                success: function(response) {
+                success: function (response) {
                     $form.find("button[type='submit']").prop("disabled", false);
                     console.log("Form submission response:", response);
 
@@ -720,7 +722,7 @@ if (isset($_SESSION['alert'])) {
 
                         if (response.errors) {
                             console.log("Validation errors:", response.errors);
-                            $.each(response.errors, function(key, value) {
+                            $.each(response.errors, function (key, value) {
                                 let inputField = $form.find('[name="' + key + '"]');
                                 if (inputField.length) {
                                     inputField.addClass("is-invalid");
@@ -738,7 +740,7 @@ if (isset($_SESSION['alert'])) {
                         }
                     }
                 },
-                error: function(xhr) {
+                error: function (xhr) {
                     $form.find("button[type='submit']").prop("disabled", false);
                     Swal.fire({
                         icon: 'error',
@@ -751,4 +753,5 @@ if (isset($_SESSION['alert'])) {
         });
     });
 </script>
+
 </html>
