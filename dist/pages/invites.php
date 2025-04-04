@@ -71,7 +71,9 @@
                     <form id="addMemberForm">
                         <input type="hidden" name="todo" value="addmember">
                         <input type="hidden" name="memberid" id="memberId" value="">
+
                         <div id="familyFieldsContainer" class="mt-3"></div>
+
                         <div class="d-flex justify-content-end">
                             <div class="form-group col-md-5">
                                 <label for="family_count">Family Members</label>
@@ -80,12 +82,22 @@
                                         placeholder="Enter number" min="0"
                                         value="<?php echo htmlspecialchars($old_data['family_count'] ?? ''); ?>">
                                     <div class="input-group-append">
-                                        <button type="button" class="btn btn-primary" id="addFamilyBtn">Add
-                                            Family</button>
+                                        <button type="button" class="btn btn-primary" id="addFamilyBtn">Add Family</button>
                                     </div>
                                 </div>
                             </div>
                         </div>
+
+                        <!-- New checkbox for 'Add to main Table' -->
+                        <div class="form-group mt-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="addToMainTable" name="addToMainTable">
+                                <label class="form-check-label" for="addToMainTable">
+                                    Add to Family
+                                </label>
+                            </div>
+                        </div>
+
                         <div class="modal-footer">
                             <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
                             <button type="submit" id="addMemberButton" class="btn btn-primary">Add</button>
@@ -95,6 +107,7 @@
             </div>
         </div>
     </div>
+
 
     <div class="modal fade" id="detailModal" tabindex="-1" aria-labelledby="detailLabel" aria-hidden="true">
         <div class="modal-dialog modal-xl">
@@ -111,7 +124,7 @@
                         <div class="row mb-3">
                             <div class="col-md-4">
                                 <h5 style="color: green;" for="arrivalMode">Arrival Details</h5>
-                                <select id="arrivalMode" class="form-select" required>
+                                <select id="arrivalMode" class="form-select">
                                     <option value="">Select Arrival Mode</option>
                                     <option value="air">Air</option>
                                     <option value="train">Train</option>
@@ -124,7 +137,7 @@
                         <div class="row mb-3">
                             <div class="col-md-4">
                                 <h5 style="color: red;" for="departureMode">Departure Details</h5>
-                                <select id="departureMode" class="form-select" required>
+                                <select id="departureMode" class="form-select">
                                     <option value="">Select Departure Mode</option>
                                     <option value="air">Air</option>
                                     <option value="train">Train</option>
@@ -154,8 +167,7 @@
                                 <div class="row mb-2">
                                     <div class="col-md-3">
                                         <label for="placeType_1">Select Place</label>
-                                        <select class="form-select" id="placeType_1" name="places[1][place_id]"
-                                            required>
+                                        <select class="form-select" id="placeType_1" name="places[1][place_id]">
                                             <option value="">Select Place Type</option>
                                             <!-- Options will be populated via JavaScript -->
                                         </select>
@@ -163,22 +175,22 @@
                                     <div class="col-md-2">
                                         <label for="placeRoomNo_1">Place Room No</label>
                                         <input type="text" class="form-control" id="placeRoomNo_1"
-                                            name="places[1][room_no]" required>
+                                            name="places[1][room_no]">
                                     </div>
                                     <div class="col-md-3">
                                         <label for="placeAddress_1">Place Address</label>
                                         <textarea class="form-control" id="placeAddress_1" name="places[1][address]"
-                                            rows="2" required></textarea>
+                                            rows="2"></textarea>
                                     </div>
                                     <div class="col-md-2">
                                         <label for="checkIn_1">Check In</label>
                                         <input type="date" class="form-control" id="checkIn_1"
-                                            name="places[1][check_in]" required>
+                                            name="places[1][check_in]">
                                     </div>
                                     <div class="col-md-2">
                                         <label for="checkOut_1">Check Out</label>
                                         <input type="date" class="form-control" id="checkOut_1"
-                                            name="places[1][check_out]" required>
+                                            name="places[1][check_out]">
                                     </div>
                                     <div class="col-md-12 text-end">
                                         <button type="button" class="btn btn-danger btn-sm remove-place"
@@ -193,12 +205,11 @@
                             </div>
                         </div>
                         <!-- Gift Section -->
-                        <h5 style="color: darkorange;">Gift</h5>
+                        <!-- Replace the existing gift select section -->
+                        <h5 style="color: darkorange;">Gifts</h5>
                         <div class="row mb-3">
-                            <div class="col-md-4">
-                                <select id="giftSelect" name="gift" class="form-select">
-                                    <!-- data dynamicallt populate by ajax -->
-                                </select>
+                            <div class="col-md-12">
+                                <div id="giftCheckboxes" class="gift-checkbox-container d-flex flex-nowrap overflow-auto mx-3"></div>
                             </div>
                         </div>
                     </form>
@@ -215,7 +226,7 @@
 <?php include 'layout/footer.php'; ?>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
-    $(document).ready(function () {
+    $(document).ready(function() {
         let memberTable;
         let invitedMembers = new Set();
         let invitedFamilyMembers = new Set();
@@ -223,11 +234,14 @@
         let placeCount = 1;
 
         function loadPlaceTypes(callback, index = null) {
+
+
+
             $.ajax({
-                url: '../controller/place/get-places.php',
+                url: '../controller/place/get-place-by-id.php',
                 type: 'POST',
                 dataType: 'json',
-                success: function (response) {
+                success: function(response) {
                     if (response && Array.isArray(response.data)) {
                         if (index !== null) {
                             populatePlaceDropdown(response.data, index);
@@ -237,7 +251,7 @@
                         if (typeof callback === 'function') callback();
                     }
                 },
-                error: function (xhr, status, error) {
+                error: function(xhr, status, error) {
                     console.error('AJAX error fetching place types:', error);
                     if (typeof callback === 'function') callback();
                 }
@@ -247,7 +261,7 @@
 
         function populatePlaceDropdown(places, index = null) {
             let $selects = index !== null ? $(`#placeType_${index}`) : $('.place-entry select[id^="placeType_"]');
-            $selects.each(function () {
+            $selects.each(function() {
                 const $select = $(this);
                 const currentValue = $select.val();
                 $select.empty();
@@ -281,6 +295,9 @@
         }
 
         function formatFamilyMembers(data, rowIndex) {
+
+            // console.log("Family Members:", data);
+
             if (!data || !data.family_members) {
                 data.family_members = [];
             }
@@ -289,14 +306,17 @@
             html += '<thead><tr><th style="width:40px;"><input type="checkbox" class="select-all-family" checked></th><th style="width:40px;">ID</th><th>Family Member Name</th><th>Contact</th><th>Action</th></tr></thead>';
             html += '<tbody>';
 
+            // Check if there are family members
             if (data.family_members.length > 0) {
-                data.family_members.forEach(function (member) {
+                data.family_members.forEach(function(member, index) {
+                    // The row ID starts from 1, hence `index + 1`
+                    let displayId = index + 1;
                     let isFamilyInvited = invitedFamilyMembers.has(String(member.id));
                     let familyInvitedMark = isFamilyInvited ? '<i class="fas fa-check text-success me-2"></i>' : '';
 
                     html += `<tr>
                 <td><input type="checkbox" class="family-check" data-family-id="${member.id}" ${isFamilyInvited ? 'checked' : ''}></td>
-                <td>${member.id}</td>
+                <td>${displayId}</td>  <!-- Use displayId for the starting index -->
                 <td>${familyInvitedMark}${member.name}</td>
                 <td>${member.contact}</td>
                 <td>
@@ -317,36 +337,83 @@
             </tr>`;
                 });
             } else {
-                html += `<tr><td colspan="5"><div class="d-flex justify-content-between align-items-center"><span>No family members available</span><button class="btn btn-primary add-family-member" data-member-id="${data.id}">Add Member</button></div></td></tr>`;
+                html += `<tr><td colspan="5"><div class="d-flex justify-content-between align-items-center"><span>No family members available</span></div></td></tr>`;
             }
+
             html += '</tbody></table>';
+
+            // Add the "Add Family Member" button outside the table so it always appears
+            html += `<button class="btn btn-primary add-family-member" data-member-id="${data.id}">Add Family Member</button>`;
+
             return html;
         }
+
+
+
+        let eventDates = {}; // Global variable to store event dates
 
         function loadEvents() {
             $.ajax({
                 url: '../controller/event/get-events.php',
                 type: 'POST',
                 dataType: 'json',
-                success: function (response) {
+                success: function(response) {
                     if (response.data) {
                         const currentDate = new Date();
                         currentDate.setHours(0, 0, 0, 0);
                         const activeEvents = response.data.filter(event => {
+
                             const eventStartDate = new Date(event.start_date);
                             const eventEndDate = new Date(event.end_date);
+
                             return eventStartDate >= currentDate && eventEndDate >= currentDate;
                         });
+
+                        // Store event dates
+                        activeEvents.forEach(event => {
+                            eventDates[event.id] = {
+                                start_date: event.start_date,
+                                end_date: event.end_date
+                            };
+                        });
+
                         populateEventDropdown(activeEvents);
                         const selectedEventId = $('#eventSelect').val();
                         if (selectedEventId) {
                             loadMembers(selectedEventId);
+                            loadGifts();
+                            loadPlaceTypes();
                         }
                     }
                 },
-                error: function (xhr, status, error) {
+                error: function(xhr, status, error) {
                     console.error('AJAX error:', error);
                 }
+            });
+        }
+
+        function setEventDateConstraints(eventId) {
+            if (!eventId || !eventDates[eventId]) return;
+
+            const {
+                start_date,
+                end_date
+            } = eventDates[eventId];
+
+            // Format dates for input type="date" (YYYY-MM-DD)
+            const startDateFormatted = new Date(start_date).toISOString().split('T')[0];
+            const endDateFormatted = new Date(end_date).toISOString().split('T')[0];
+            // console.log("Formatted dates:", startDateFormatted, endDateFormatted);
+
+            // Set min and max for all check-in and check-out inputs
+            $('input[id^="checkIn_"]').each(function() {
+                $(this).attr('min', startDateFormatted);
+                $(this).attr('max', endDateFormatted);
+            });
+
+            $('input[id^="checkOut_"]').each(function() {
+                $(this).attr('min', startDateFormatted);
+                $(this).attr('max', endDateFormatted);
             });
         }
 
@@ -373,53 +440,114 @@
         }
 
         function loadGifts() {
+            const eventId = $('#eventSelect').val();
+            // console.log("Loading gifts for event:", eventId);
+
+            if (!eventId) {
+                $('#giftCheckboxes').html('<p>Please select an event to see available gifts</p>');
+                return;
+            }
+
             $.ajax({
-                url: '../controller/gift/get-gifts.php',
+                url: '../controller/gift/get-gift-by-id.php',
                 type: 'POST',
+                data: {
+                    event_id: eventId
+                },
                 dataType: 'json',
-                success: function (response) {
-                    if (response.data) {
-                        populateGiftDropdown(response.data);
+                beforeSend: function() {
+                    $('#giftCheckboxes').html('<p>Loading gifts...</p>');
+                },
+                success: function(response) {
+                    // console.log("Gift load response:", response);
+                    if (response && response.success === true && response.data) {
+                        populateGiftCheckboxes(response.data);
                     } else {
-                        console.error('No gift data received:', response);
-                        Swal.fire({
-                            icon: 'warning',
-                            title: 'Warning',
-                            text: 'No gifts available at the moment'
-                        });
+                        $('#giftCheckboxes').html('<p>No gifts available for this event</p>');
                     }
                 },
-                error: function (xhr, status, error) {
-                    console.error('Failed to load gifts:', error);
-                    Swal.fire({
-                        icon: 'error',
-                        title: 'Error',
-                        text: 'Failed to load gift options'
+                error: function(xhr, status, error) {
+                    console.error('Error loading gifts:', {
+                        status: status,
+                        error: error,
+                        responseText: xhr.responseText,
+                        statusCode: xhr.status
                     });
+                    $('#giftCheckboxes').html('<p>Error loading gifts: ' + (xhr.statusText || 'Unknown error') + '</p>');
                 }
             });
         }
-        function populateGiftDropdown(gifts) {
-            let $select = $('#giftSelect');
-            $select.empty();
+
+        function populateGiftCheckboxes(gifts) {
+            let $container = $('#giftCheckboxes');
+            $container.empty();
+
+            if (!gifts || gifts.length === 0) {
+                $container.html('<p>No gifts available for this event</p>');
+                return;
+            }
+
             const fragment = document.createDocumentFragment();
-            const defaultOption = $('<option value="">Select a Gift</option>')[0];
-            fragment.appendChild(defaultOption);
 
             gifts.forEach(gift => {
-                let option = $(`<option value="${gift.id}" 
-            data-description="${gift.description || ''}">
-            ${gift.gift_name}${gift.description ? ' - ' + gift.description : ''}
-        </option>`)[0];
-                fragment.appendChild(option);
+                const checkboxHtml = `
+            <div class="form-check">
+                <input class="form-check-input gift-checkbox" 
+                       type="checkbox" 
+                       value="${gift.id}" 
+                       id="gift_${gift.id}"
+                       name="gifts[]">
+                <label class="form-check-label" for="gift_${gift.id}">
+                    ${gift.gift_name}${gift.description ? ' - ' + gift.description : ''}
+                </label>
+            </div>
+        `;
+                const $checkbox = $(checkboxHtml);
+                fragment.appendChild($checkbox[0]);
             });
-            $select.append(fragment);
+
+            $container.append(fragment);
         }
+
+        // function populateGiftDropdown(gifts) {
+        //     let $select = $('#giftSelect');
+        //     $select.empty();
+        //     const fragment = document.createDocumentFragment();
+        //     const defaultOption = $('<option value="">Select a Gift</option>')[0];
+        //     fragment.appendChild(defaultOption);
+
+        //     gifts.forEach(gift => {
+        //         let option = $(`<option value="${gift.id}" 
+        //     data-description="${gift.description || ''}">
+        //     ${gift.gift_name}${gift.description ? ' - ' + gift.description : ''}
+        // </option>`)[0];
+        //         fragment.appendChild(option);
+        //     });
+        //     $select.append(fragment);
+        // }
+        // function populateGiftDropdown(gifts) {
+        //     let $select = $('#giftSelect');
+        //     $select.empty();
+        //     const fragment = document.createDocumentFragment();
+        //     const defaultOption = $('<option value="">Select a Gift</option>')[0];
+        //     fragment.appendChild(defaultOption);
+
+        //     gifts.forEach(gift => {
+        //         let option = $(`<option value="${gift.id}" 
+        //     data-description="${gift.description || ''}">
+        //     ${gift.gift_name}${gift.description ? ' - ' + gift.description : ''}
+        // </option>`)[0];
+        //         fragment.appendChild(option);
+        //     });
+        //     $select.append(fragment);
+        // }
 
 
 
         function loadMembers(callback) {
             const selectedEventId = $('#eventSelect').val();
+            // console.log('Selected Event grom mebmersID:', selectedEventId);
+
             if (!selectedEventId) {
                 updateVisibility(false);
                 $('#tableContainer').hide();
@@ -440,12 +568,24 @@
                     event_id: selectedEventId
                 },
                 dataType: 'json',
-                success: function (response) {
+                success: function(response) {
                     $('#inviteMemberTable').removeClass('loading');
                     if (response.status === 'success' && response.data) {
                         invitedMembers.clear();
                         invitedFamilyMembers.clear();
-                        response.data.forEach(member => {
+
+                        // Filter the data to include only the relevant members
+                        const filteredMembers = response.data.filter(member => {
+                            const temporaryFamilyMember = member.family_member_status;
+                            const familyMemberEventId = member.family_member_event_id;
+
+                            // Only include temporary family members for the selected event
+                            return (temporaryFamilyMember === "temporary" && familyMemberEventId === selectedEventId) ||
+                                (temporaryFamilyMember !== "temporary");
+                        });
+
+                        // Process the filtered data
+                        filteredMembers.forEach(member => {
                             if (member.checked === "true" || member.checked === true) {
                                 invitedMembers.add(String(member.id));
                             }
@@ -453,13 +593,15 @@
                                 invitedFamilyMembers.add(String(member.family_member_id));
                             }
                         });
-                        let processedData = processMemberData(response.data);
+
+                        let processedData = processMemberData(filteredMembers); // Use the filtered members
                         if (!memberTable) {
                             memberTable = initializeTable(processedData);
                         } else {
                             memberTable.clear().rows.add(processedData).draw(false);
                             attachSelectAllEvent();
                         }
+
                         if (typeof callback === 'function') callback();
                     } else {
                         if (!memberTable) {
@@ -467,7 +609,7 @@
                         }
                     }
                 },
-                error: function (xhr, status, error) {
+                error: function(xhr, status, error) {
                     $('#inviteMemberTable').removeClass('loading');
                     if (!memberTable) {
                         memberTable = initializeTable([]);
@@ -479,73 +621,104 @@
                     });
                 }
             });
+
+
         }
 
         function updateMemberRow(memberId, newFamilyMembers = null) {
-            let row = memberTable.row(function (idx, data) {
+            let row = memberTable.row(function(idx, data) {
                 return String(data.id) === String(memberId);
             });
+
             if (!row.any()) {
                 function loadMembers(eventId) {
                     $.ajax({
                         url: '../controller/invites/get-all-members.php',
                         type: 'POST',
-                        data: { event_id: eventId },
+                        data: {
+                            event_id: eventId
+                        },
                         dataType: 'json',
-                        success: function (response) {
+                        success: function(response) {
                             if (response.status === 'success') {
                                 const members = response.data;
+
+                                // Filter the members based on the same condition you applied in loadMembers
+                                const filteredMembers = members.filter(member => {
+                                    const temporaryFamilyMember = member.family_member_status;
+                                    const familyMemberEventId = member.family_member_event_id;
+
+                                    // Only include temporary family members for the selected event
+                                    return (temporaryFamilyMember === "temporary" && familyMemberEventId === eventId) ||
+                                        (temporaryFamilyMember !== "temporary");
+                                });
+
                                 let tableBody = '';
-                                members.forEach(member => {
+                                filteredMembers.forEach(member => {
                                     // Green tick for member if checked is "true"
-                                    const memberStatus = member.checked === 'true'
-                                        ? '<i class="bi bi-check-circle-fill text-success"></i>'
-                                        : '';
+                                    const memberStatus = member.checked === 'true' ?
+                                        '<i class="bi bi-check-circle-fill text-success"></i>' :
+                                        '';
                                     // Green tick for family member if family_member_checked is "true"
-                                    const familyStatus = member.family_member_checked === 'true'
-                                        ? '<i class="bi bi-check-circle-fill text-success"></i>'
-                                        : '';
+                                    const familyStatus = member.family_member_checked === 'true' ?
+                                        '<i class="bi bi-check-circle-fill text-success"></i>' :
+                                        '';
 
                                     tableBody += `
-                                    <tr>
-                                        <td>${member.name} ${memberStatus}</td>
-                                        <td>${member.state || ''}</td>
-                                        <td>${member.category || ''}</td>
-                                        <td>${member.family_member_name || ''} ${familyStatus}</td>
-                                        <td>
-                                            <button class="btn btn-primary add-details-btn" 
-                                                    data-member-id="${member.id}" 
-                                                    data-family-member-id="${member.family_member_id || ''}">
-                                                Details
-                                            </button>
-                                        </td>
-                                    </tr>
-                                `;
+                                <tr>
+                                    <td>${member.name} ${memberStatus}</td>
+                                    <td>${member.state || ''}</td>
+                                    <td>${member.category || ''}</td>
+                                    <td>${member.family_member_name || ''} ${familyStatus}</td>
+                                    <td>
+                                        <button class="btn btn-primary add-details-btn" 
+                                                data-member-id="${member.id}" 
+                                                data-family-member-id="${member.family_member_id || ''}">
+                                            Details
+                                        </button>
+                                    </td>
+                                </tr>
+                            `;
                                 });
                                 $('#inviteMemberTable tbody').html(tableBody);
                             } else {
                                 console.error('Error fetching members:', response.message);
                             }
                         },
-                        error: function (xhr, status, error) {
+                        error: function(xhr, status, error) {
                             console.error('AJAX error:', error);
                         }
                     });
                 }
 
                 // Call this when event is selected
-                $('#eventSelect').on('change', function () {
+                $('#eventSelect').on('change', function() {
                     const eventId = $(this).val();
                     if (eventId) loadMembers(eventId);
                 });
                 return;
             }
+
             let rowData = row.data();
             if (newFamilyMembers) {
                 let wasChecked = $('.row-check[data-id="' + memberId + '"]').is(':checked');
                 rowData.family_members = newFamilyMembers;
+
+                // Filter newFamilyMembers based on the same condition
+                const filteredFamilyMembers = newFamilyMembers.filter(familyMember => {
+                    const temporaryFamilyMember = familyMember.family_member_status;
+                    const familyMemberEventId = familyMember.family_member_event_id;
+
+                    // Only include temporary family members for the selected event
+                    return (temporaryFamilyMember === "temporary" && familyMemberEventId === rowData.event_id) ||
+                        (temporaryFamilyMember !== "temporary");
+                });
+
+                rowData.family_members = filteredFamilyMembers;
+
                 row.data(rowData);
                 $('.row-check[data-id="' + memberId + '"]').prop('checked', wasChecked);
+
                 if (wasChecked) {
                     if (row.child.isShown()) {
                         row.child(formatFamilyMembers(rowData, row.index())).show();
@@ -591,7 +764,7 @@
                 "columns": [{
                     "data": null,
                     "orderable": false,
-                    "render": function (data) {
+                    "render": function(data) {
                         let isInvited = invitedMembers.has(String(data.id));
                         let invitedMark = isInvited ? '<i class="fas fa-check text-success me-2"></i>' : '';
                         // Automatically check the checkbox if the member is invited
@@ -600,13 +773,13 @@
                     "width": "20px"
                 }, {
                     "data": null,
-                    "render": function (data, type, row, meta) {
+                    "render": function(data, type, row, meta) {
                         return data ? (meta.row + 1) : '';
                     },
                     "width": "20px"
                 }, {
                     "data": null,
-                    "render": function (data) {
+                    "render": function(data) {
                         let isInvited = invitedMembers.has(String(data.id));
                         let invitedMark = isInvited ? '<i class="fas fa-check text-success me-2"></i>' : '';
                         return invitedMark + data.contact_name;
@@ -626,7 +799,7 @@
                     "width": "130px"
                 }, {
                     "data": null,
-                    "render": function (data, type, row) {
+                    "render": function(data, type, row) {
                         let isInvited = invitedMembers.has(String(data.id));
                         return `
                         <button class="btn btn-sm btn-warning uninvite-btn" 
@@ -638,7 +811,9 @@
                     `;
                     }
                 }],
-                "order": [[1, 'asc']],
+                "order": [
+                    [1, 'asc']
+                ],
                 "responsive": true,
                 "language": {
                     "emptyTable": "All Families and members are already invited"
@@ -653,7 +828,7 @@
         }
 
         function attachSelectAllEvent() {
-            $('#selectAll').off('change').on('change', function () {
+            $('#selectAll').off('change').on('change', function() {
                 let isChecked = this.checked;
                 $('.row-check:visible').prop('checked', isChecked).trigger('change');
                 updateInviteButton();
@@ -662,12 +837,12 @@
 
         function attachFamilyTableEvents(rowNode) {
             let $familyTable = $(rowNode).find('.family-table');
-            $familyTable.find('.select-all-family').off('change').on('change', function (e) {
+            $familyTable.find('.select-all-family').off('change').on('change', function(e) {
                 let table = $(this).closest('.family-table');
                 table.find('.family-check').prop('checked', this.checked);
                 updateInviteButton();
             });
-            $familyTable.find('.family-check').off('change').on('change', function (e) {
+            $familyTable.find('.family-check').off('change').on('change', function(e) {
                 let table = $(this).closest('.family-table');
                 let allChecked = table.find('.family-check').length === table.find('.family-check:checked').length;
                 table.find('.select-all-family').prop('checked', allChecked);
@@ -677,7 +852,7 @@
 
         function loadExistingDetails(memberId, familyMemberId, callback) {
             const eventId = $('#eventSelect').val();
-            console.log('Fetching details for:', { event_id: eventId, memberId: memberId, familyMemberId: familyMemberId });
+            // console.log('Fetching details for:', { event_id: eventId, memberId: memberId, familyMemberId: familyMemberId });
 
             $.ajax({
                 url: '../controller/invites/get-details.php',
@@ -689,18 +864,22 @@
                 }),
                 contentType: 'application/json',
                 dataType: 'json',
-                success: function (response) {
-                    console.log('Raw AJAX response:', response); // Log the full response
+                success: function(response) {
+                    // console.log('Raw AJAX response:', response); // Log the full response
                     if (response && response.success === true && response.data && response.data.length > 0) {
-                        console.log('Passing data to callback:', response.data[0]);
+                        // console.log('Passing data to callback:', response.data[0]);
                         callback(response.data[0]); // Pass the first record
                     } else {
-                        console.log('No valid data found in response:', response);
+                        // console.log('No valid data found in response:', response);
                         callback(null);
                     }
                 },
-                error: function (xhr, status, error) {
-                    console.error('AJAX error:', { status: status, error: error, responseText: xhr.responseText });
+                error: function(xhr, status, error) {
+                    console.error('AJAX error:', {
+                        status: status,
+                        error: error,
+                        responseText: xhr.responseText
+                    });
                     callback(null);
                 }
             });
@@ -708,13 +887,13 @@
 
         function populateDetailForm(data) {
             if (!data) {
-                console.log("No data provided to populate form");
+                // console.log("No data provided to populate form");
                 return;
             }
-            console.log("Populating form with data:", data);
+            // console.log("Populating form with data:", data);
 
             // Reset modal fields
-            console.log("Resetting modal fields...");
+            // console.log("Resetting modal fields...");
             $('#arrivalMode').val('');
             $('#departureMode').val('');
             $('#arrivalDynamicFields').empty();
@@ -735,10 +914,10 @@
 
             // Arrival Details
             if (data.arrival_transport_mode) {
-                console.log("Setting arrival mode:", data.arrival_transport_mode);
+                // console.log("Setting arrival mode:", data.arrival_transport_mode);
                 $('#arrivalMode').val(data.arrival_transport_mode);
                 updateArrivalFields(data.arrival_transport_mode);
-                console.log("Arrival dynamic fields after update:", $('#arrivalDynamicFields').html(), $('#arrivalDetailsRow').html());
+                // console.log("Arrival dynamic fields after update:", $('#arrivalDynamicFields').html(), $('#arrivalDetailsRow').html());
 
                 switch (data.arrival_transport_mode) {
                     case 'air':
@@ -746,12 +925,14 @@
                         $('#arrivalFlightName').val(data.arrival_flight_name || '');
                         $('#arrivalAirport').val(data.arrival_airport || '');
                         $('#arrivalTerminal').val(data.arrival_terminal || '');
+                        $('#arrivalDateAir').val(formatDateTime(data.arrival_air_date));
                         $('#arrivalTimeAir').val(formatDateTime(data.arrival_air_toa));
                         break;
                     case 'train':
                         $('#arrivalTrainNumber').val(data.arrival_train_no || '');
                         $('#arrivalTrainName').val(data.arrival_train_name || '');
                         $('#arrivalStation').val(data.arrival_station || '');
+                        $('#arrivalDateTrain').val(formatDateTime(data.arrival_train_date));
                         $('#arrivalTimeTrain').val(formatDateTime(data.arrival_train_toa));
                         break;
                     case 'road':
@@ -762,11 +943,14 @@
                             $('#arrivalBusName').val(data.arrival_bus_name || '');
                             $('#arrivalBusStop').val(data.arrival_bus_stop || '');
                             $('#arrivalBusNo').val(data.arrival_bus_no || '');
+                            $('#arrivalDateBus').val(formatDateTime(data.arrival_bus_date));
                             $('#arrivalTimeBus').val(formatDateTime(data.arrival_bus_toa));
                             console.log("Arrival bus fields set:", $('#arrivalTimeBus').val());
                         } else if (data.arrival_road_type === 'self') {
+                            const formattedDate = formatDateTime(data.arrival_date);
                             const formattedTime = formatDateTime(data.arrival_toa);
                             console.log("Setting arrivalTimeSelf to:", formattedTime);
+                            $('#arrivalDateSelf').val(formattedDate);
                             $('#arrivalTimeSelf').val(formattedTime);
                             console.log("arrivalTimeSelf value after set:", $('#arrivalTimeSelf').val());
                         }
@@ -787,12 +971,14 @@
                         $('#departureFlightName').val(data.departure_flight_name || '');
                         $('#departureAirport').val(data.departure_airport || '');
                         $('#departureTerminal').val(data.departure_terminal || '');
+                        $('#departureDateAir').val(formatDateTime(data.departure_air_date));
                         $('#departureTimeAir').val(formatDateTime(data.departure_air_tod));
                         break;
                     case 'train':
                         $('#departureTrainNumber').val(data.departure_train_no || '');
                         $('#departureTrainName').val(data.departure_train_name || '');
                         $('#departureStation').val(data.departure_station || '');
+                        $('#departureDateTrain').val(formatDateTime(data.departure_train_date));
                         $('#departureTimeTrain').val(formatDateTime(data.departure_train_tod));
                         break;
                     case 'road':
@@ -803,12 +989,15 @@
                             $('#departureBusName').val(data.departure_bus_name || '');
                             $('#departureBusStop').val(data.departure_bus_stop || '');
                             $('#departureBusNo').val(data.departure_bus_no || '');
+                            $('#departureDateBus').val(formatDateTime(data.departure_bus_date));
                             $('#departureTimeBus').val(formatDateTime(data.departure_bus_tod));
                             console.log("Departure bus fields set:", $('#departureTimeBus').val());
                         } else if (data.departure_road_type === 'self') {
+                            const formattedDate = formatDateTime(data.departure_date);
                             const formattedTime = formatDateTime(data.departure_tod);
                             console.log("Setting departureTimeSelf to:", formattedTime);
                             $('#departureTimeSelf').val(formattedTime);
+                            $('#departureDateSelf').val(formattedDate);
                             console.log("departureTimeSelf value after set:", $('#departureTimeSelf').val());
                         }
                         break;
@@ -817,11 +1006,12 @@
             }
 
             // Tiffin
-            console.log("Setting tiffin:", data.tiffin);
+            // console.log("Setting tiffin:", data.tiffin);
             $('#tiffinCheck').prop('checked', data.tiffin === 'Yes');
 
             // Stay Details
-            if (data.place_type_id && data.stay_count > 0) {
+            // if (data.place_type_id && data.stay_count > 0) {
+            if (data.stay_count > 0) {
                 console.log("Processing stay details, count:", data.stay_count);
                 const placeIds = data.place_type_id.split(',');
                 const roomNos = data.place_room_no.split(',');
@@ -834,31 +1024,34 @@
 
                 for (let i = 0; i < placeCount; i++) {
                     const index = i + 1;
-                    console.log(`Adding place entry ${index}:`, { placeId: placeIds[i], roomNo: roomNos[i] });
+                    console.log(`Adding place entry ${index}:`, {
+                        placeId: placeIds[i],
+                        roomNo: roomNos[i]
+                    });
                     const placeHtml = `
                 <div class="place-entry" data-index="${index}">
                     <div class="row mb-2">
                         <div class="col-md-3">
                             <label for="placeType_${index}">Select Place</label>
-                            <select class="form-select" id="placeType_${index}" name="places[${index}][place_id]" required>
+                            <select class="form-select" id="placeType_${index}" name="places[${index}][place_id]" >
                                 <option value="">Select Place</option>
                             </select>
                         </div>
                         <div class="col-md-2">
                             <label for="placeRoomNo_${index}">Place Room No</label>
-                            <input type="text" class="form-control" id="placeRoomNo_${index}" name="places[${index}][room_no]" value="${roomNos[i] || ''}" required>
+                            <input type="text" class="form-control" id="placeRoomNo_${index}" name="places[${index}][room_no]" value="${roomNos[i] || ''}" >
                         </div>
                         <div class="col-md-3">
                             <label for="placeAddress_${index}">Place Address</label>
-                            <textarea class="form-control" id="placeAddress_${index}" name="places[${index}][address]" rows="2" required>${addresses[i] || ''}</textarea>
+                            <textarea class="form-control" id="placeAddress_${index}" name="places[${index}][address]" rows="2" >${addresses[i] || ''}</textarea>
                         </div>
                         <div class="col-md-2">
                             <label for="checkIn_${index}">Check In</label>
-                            <input type="date" class="form-control" id="checkIn_${index}" name="places[${index}][check_in]" value="${checkIns[i] || ''}" required>
+                            <input type="date" class="form-control" id="checkIn_${index}" name="places[${index}][check_in]" value="${checkIns[i] || ''}" >
                         </div>
                         <div class="col-md-2">
                             <label for="checkOut_${index}">Check Out</label>
-                            <input type="date" class="form-control" id="checkOut_${index}" name="places[${index}][check_out]" value="${checkOuts[i] || ''}" required>
+                            <input type="date" class="form-control" id="checkOut_${index}" name="places[${index}][check_out]" value="${checkOuts[i] || ''}" >
                         </div>
                         <div class="col-md-12 text-end">
                             <button type="button" class="btn btn-danger btn-sm remove-place" ${index === 1 ? 'style="display: none;"' : ''}>Remove</button>
@@ -876,9 +1069,19 @@
                 toggleRemoveButtons();
             }
 
-            // Gift
-            console.log("Setting gift:", data.gift_id);
-            $('#giftSelect').val(data.gift_id || '');
+            // If data.gift_id is a comma-separated string, convert it into an array
+            console.log("data.gift_id", data.gift_id);
+
+            if (typeof data.gift_id === 'string') {
+                data.gift_id = data.gift_id.split(','); // This will create an array like ['7', '8']
+            }
+
+            data.gift_id.forEach(function(gift_id) {
+                $('#gift_' + gift_id).prop('checked', true);
+            });
+
+            // $('#gift_' + data.gift_id).prop('checked', true);
+
         }
 
 
@@ -891,88 +1094,104 @@
             switch (mode) {
                 case 'air':
                     $arrivalDetailsRow.html(`
-                        <div class="col-md-3">
-                            <label for="arrivalFlightNumber">Flight Number</label>
-                            <input type="text" class="form-control" id="arrivalFlightNumber" required>
-                        </div>
-                        <div class="col-md-3">
-                            <label for="arrivalFlightName">Flight Name</label>
-                            <input type="text" class="form-control" id="arrivalFlightName" required>
-                        </div>
-                        <div class="col-md-3">
-                            <label for="arrivalAirport">Airport</label>
-                            <input type="text" class="form-control" id="arrivalAirport" required>
-                        </div>
-                        <div class="col-md-3">
-                            <label for="arrivalTerminal">Terminal</label>
-                            <input type="text" class="form-control" id="arrivalTerminal" required>
-                        </div>
-                        <div class="col-md-3">
-                            <label for="arrivalTimeAir">Time of Arrival</label>
-                            <input type="datetime-local" class="form-control" id="arrivalTimeAir" required>
-                        </div>
-                    `);
+                <div class="col-md-3">
+                    <label for="arrivalFlightNumber">Flight Number</label>
+                    <input type="text" class="form-control" id="arrivalFlightNumber" >
+                </div>
+                <div class="col-md-3">
+                    <label for="arrivalFlightName">Flight Name</label>
+                    <input type="text" class="form-control" id="arrivalFlightName" >
+                </div>
+                <div class="col-md-3">
+                    <label for="arrivalAirport">Airport</label>
+                    <input type="text" class="form-control" id="arrivalAirport" >
+                </div>
+                <div class="col-md-3">
+                    <label for="arrivalTerminal">Terminal</label>
+                    <input type="text" class="form-control" id="arrivalTerminal" >
+                </div>
+                <div class="col-md-3">
+                    <label for="arrivalDateAir">Date of Arrival</label>
+                    <input type="date" class="form-control" id="arrivalDateAir" >
+                </div>
+                <div class="col-md-3">
+                    <label for="arrivalTimeAir">Time of Arrival</label>
+                    <input type="time" class="form-control" id="arrivalTimeAir" >
+                </div>
+            `);
                     break;
                 case 'train':
                     $arrivalDetailsRow.html(`
-                        <div class="col-md-3">
-                            <label for="arrivalTrainNumber">Train Number</label>
-                            <input type="text" class="form-control" id="arrivalTrainNumber" required>
-                        </div>
-                        <div class="col-md-3">
-                            <label for="arrivalTrainName">Train Name</label>
-                            <input type="text" class="form-control" id="arrivalTrainName" required>
-                        </div>
-                        <div class="col-md-3">
-                            <label for="arrivalStation">Station</label>
-                            <input type="text" class="form-control" id="arrivalStation" required>
-                        </div>
-                        <div class="col-md-3">
-                            <label for="arrivalTimeTrain">Time of Arrival</label>
-                            <input type="datetime-local" class="form-control" id="arrivalTimeTrain" required>
-                        </div>
-                    `);
+                <div class="col-md-3">
+                    <label for="arrivalTrainNumber">Train Number</label>
+                    <input type="text" class="form-control" id="arrivalTrainNumber" >
+                </div>
+                <div class="col-md-3">
+                    <label for="arrivalTrainName">Train Name</label>
+                    <input type="text" class="form-control" id="arrivalTrainName" >
+                </div>
+                <div class="col-md-3">
+                    <label for="arrivalStation">Station</label>
+                    <input type="text" class="form-control" id="arrivalStation" >
+                </div>
+                <div class="col-md-3">
+                    <label for="arrivalDateTrain">Date of Arrival</label>
+                    <input type="date" class="form-control" id="arrivalDateTrain" >
+                </div>
+                <div class="col-md-3">
+                    <label for="arrivalTimeTrain">Time of Arrival</label>
+                    <input type="time" class="form-control" id="arrivalTimeTrain" >
+                </div>
+            `);
                     break;
                 case 'road':
                     $arrivalDynamicFields.html(`
-                        <div class="col-md-12">
-                            <label for="arrivalRoadMode">Road Mode</label>
-                            <select id="arrivalRoadMode" class="form-select" required>
-                                <option value="">Select Road Mode</option>
-                                <option value="bus">Bus</option>
-                                <option value="self">Self</option>
-                            </select>
-                        </div>
-                    `);
-                    $('#arrivalRoadMode').off('change').on('change', function () {
+                <div class="col-md-12">
+                    <label for="arrivalRoadMode">Road Mode</label>
+                    <select id="arrivalRoadMode" class="form-select" >
+                        <option value="">Select Road Mode</option>
+                        <option value="bus">Bus</option>
+                        <option value="self">Self</option>
+                    </select>
+                </div>
+            `);
+                    $('#arrivalRoadMode').off('change').on('change', function() {
                         const roadMode = $(this).val();
                         $arrivalDetailsRow.empty();
                         if (roadMode === 'bus') {
                             $arrivalDetailsRow.html(`
-                                <div class="col-md-3">
-                                    <label for="arrivalBusName">Bus Name</label>
-                                    <input type="text" class="form-control" id="arrivalBusName" required>
-                                </div>
-                                <div class="col-md-3">
-                                    <label for="arrivalBusStop">Bus Stop</label>
-                                    <input type="text" class="form-control" id="arrivalBusStop" required>
-                                </div>
-                                <div class="col-md-3">
-                                    <label for="arrivalBusNo">Bus Number</label>
-                                    <input type="text" class="form-control" id="arrivalBusNo" required>
-                                </div>
-                                <div class="col-md-3">
-                                    <label for="arrivalTimeBus">Time of Arrival</label>
-                                    <input type="datetime-local" class="form-control" id="arrivalTimeBus" required>
-                                </div>
-                            `);
+                        <div class="col-md-3">
+                            <label for="arrivalBusName">Bus Name</label>
+                            <input type="text" class="form-control" id="arrivalBusName" >
+                        </div>
+                        <div class="col-md-3">
+                            <label for="arrivalBusStop">Bus Stop</label>
+                            <input type="text" class="form-control" id="arrivalBusStop" >
+                        </div>
+                        <div class="col-md-3">
+                            <label for="arrivalBusNo">Bus Number</label>
+                            <input type="text" class="form-control" id="arrivalBusNo" >
+                        </div>
+                        <div class="col-md-3">
+                            <label for="arrivalDateBus">Date of Arrival</label>
+                            <input type="date" class="form-control" id="arrivalDateBus" >
+                        </div>
+                        <div class="col-md-3">
+                            <label for="arrivalTimeBus">Time of Arrival</label>
+                            <input type="time" class="form-control" id="arrivalTimeBus" >
+                        </div>
+                    `);
                         } else if (roadMode === 'self') {
                             $arrivalDetailsRow.html(`
-                                <div class="col-md-3">
-                                    <label for="arrivalTimeSelf">Time of Arrival</label>
-                                    <input type="datetime-local" class="form-control" id="arrivalTimeSelf" required>
-                                </div>
-                            `);
+                        <div class="col-md-3">
+                            <label for="arrivalDateSelf">Date of Arrival</label>
+                            <input type="date" class="form-control" id="arrivalDateSelf" >
+                        </div>
+                        <div class="col-md-3">
+                            <label for="arrivalTimeSelf">Time of Arrival</label>
+                            <input type="time" class="form-control" id="arrivalTimeSelf" >
+                        </div>
+                    `);
                         }
                     });
                     break;
@@ -992,23 +1211,27 @@
                     $departureDetailsRow.html(`
                 <div class="col-md-3">
                     <label for="departureFlightNumber">Flight Number</label>
-                    <input type="text" class="form-control" id="departureFlightNumber" required>
+                    <input type="text" class="form-control" id="departureFlightNumber" >
                 </div>
                 <div class="col-md-3">
                     <label for="departureFlightName">Flight Name</label>
-                    <input type="text" class="form-control" id="departureFlightName" required>
+                    <input type="text" class="form-control" id="departureFlightName" >
                 </div>
                 <div class="col-md-3">
                     <label for="departureAirport">Airport</label>
-                    <input type="text" class="form-control" id="departureAirport" required>
+                    <input type="text" class="form-control" id="departureAirport" >
                 </div>
                 <div class="col-md-3">
                     <label for="departureTerminal">Terminal</label>
-                    <input type="text" class="form-control" id="departureTerminal" required>
+                    <input type="text" class="form-control" id="departureTerminal" >
+                </div>
+                <div class="col-md-3">
+                    <label for="departureDateAir">Date of Departure</label>
+                    <input type="date" class="form-control" id="departureDateAir" >
                 </div>
                 <div class="col-md-3">
                     <label for="departureTimeAir">Time of Departure</label>
-                    <input type="datetime-local" class="form-control" id="departureTimeAir" required>
+                    <input type="time" class="form-control" id="departureTimeAir" >
                 </div>
             `);
                     break;
@@ -1016,19 +1239,23 @@
                     $departureDetailsRow.html(`
                 <div class="col-md-3">
                     <label for="departureTrainNumber">Train Number</label>
-                    <input type="text" class="form-control" id="departureTrainNumber" required>
+                    <input type="text" class="form-control" id="departureTrainNumber" >
                 </div>
                 <div class="col-md-3">
                     <label for="departureTrainName">Train Name</label>
-                    <input type="text" class="form-control" id="departureTrainName" required>
+                    <input type="text" class="form-control" id="departureTrainName" >
                 </div>
                 <div class="col-md-3">
                     <label for="departureStation">Station</label>
-                    <input type="text" class="form-control" id="departureStation" required>
+                    <input type="text" class="form-control" id="departureStation" >
+                </div>
+                <div class="col-md-3">
+                    <label for="departureDateTrain">Date of Departure</label>
+                    <input type="date" class="form-control" id="departureDateTrain" >
                 </div>
                 <div class="col-md-3">
                     <label for="departureTimeTrain">Time of Departure</label>
-                    <input type="datetime-local" class="form-control" id="departureTimeTrain" required>
+                    <input type="time" class="form-control" id="departureTimeTrain" >
                 </div>
             `);
                     break;
@@ -1036,40 +1263,48 @@
                     $departureDynamicFields.html(`
                 <div class="col-md-12">
                     <label for="departureRoadMode">Road Mode</label>
-                    <select id="departureRoadMode" class="form-select" required>
+                    <select id="departureRoadMode" class="form-select" >
                         <option value="">Select Road Mode</option>
                         <option value="bus">Bus</option>
                         <option value="self">Self</option>
                     </select>
                 </div>
             `);
-                    $('#departureRoadMode').off('change').on('change', function () {
+                    $('#departureRoadMode').off('change').on('change', function() {
                         const roadMode = $(this).val();
                         $departureDetailsRow.empty();
                         if (roadMode === 'bus') {
                             $departureDetailsRow.html(`
                         <div class="col-md-3">
                             <label for="departureBusName">Bus Name</label>
-                            <input type="text" class="form-control" id="departureBusName" required>
+                            <input type="text" class="form-control" id="departureBusName" >
                         </div>
                         <div class="col-md-3">
                             <label for="departureBusStop">Bus Stop</label>
-                            <input type="text" class="form-control" id="departureBusStop" required>
+                            <input type="text" class="form-control" id="departureBusStop" >
                         </div>
                         <div class="col-md-3">
                             <label for="departureBusNo">Bus Number</label>
-                            <input type="text" class="form-control" id="departureBusNo" required>
+                            <input type="text" class="form-control" id="departureBusNo" >
+                        </div>
+                        <div class="col-md-3">
+                            <label for="departureDateBus">Date of Departure</label>
+                            <input type="date" class="form-control" id="departureDateBus" >
                         </div>
                         <div class="col-md-3">
                             <label for="departureTimeBus">Time of Departure</label>
-                            <input type="datetime-local" class="form-control" id="departureTimeBus" required>
+                            <input type="time" class="form-control" id="departureTimeBus" >
                         </div>
                     `);
                         } else if (roadMode === 'self') {
                             $departureDetailsRow.html(`
                         <div class="col-md-3">
+                            <label for="departureDateSelf">Date of Departure</label>
+                            <input type="date" class="form-control" id="departureDateSelf" >
+                        </div>
+                        <div class="col-md-3">
                             <label for="departureTimeSelf">Time of Departure</label>
-                            <input type="datetime-local" class="form-control" id="departureTimeSelf" required>
+                            <input type="time" class="form-control" id="departureTimeSelf" >
                         </div>
                     `);
                         }
@@ -1081,12 +1316,12 @@
                     $departureDynamicFields.empty();
                     $departureDetailsRow.empty();
             }
-            $('#tiffinRow').css('display', mode ? 'block' : 'none');
         }
+
 
         function setMinDateForCheckIn() {
             const today = new Date().toISOString().split('T')[0];
-            $('input[id^="checkIn_"]').each(function () {
+            $('input[id^="checkIn_"]').each(function() {
                 $(this).attr('min', today);
             });
         }
@@ -1118,12 +1353,12 @@
         }
 
         function attachDateValidation() {
-            $('#placeDetailsContainer').on('change', 'input[id^="checkIn_"]', function () {
+            $('#placeDetailsContainer').on('change', 'input[id^="checkIn_"]', function() {
                 const index = $(this).attr('id').split('_')[1];
                 const $checkOutInput = $(`#checkOut_${index}`);
                 validateDates($(this), $checkOutInput);
             });
-            $('#placeDetailsContainer').on('change', 'input[id^="checkOut_"]', function () {
+            $('#placeDetailsContainer').on('change', 'input[id^="checkOut_"]', function() {
                 const index = $(this).attr('id').split('_')[1];
                 const $checkInInput = $(`#checkIn_${index}`);
                 validateDates($checkInInput, $(this));
@@ -1138,25 +1373,25 @@
                     <div class="row mb-2">
                         <div class="col-md-3">
                             <label for="placeType_${placeCount}">Select Place</label>
-                            <select class="form-select" id="placeType_${placeCount}" name="places[${placeCount}][place_id]" required>
+                            <select class="form-select" id="placeType_${placeCount}" name="places[${placeCount}][place_id]" >
                                 <option value="">Select Place</option>
                             </select>
                         </div>
                         <div class="col-md-2">
                             <label for="placeRoomNo_${placeCount}">Place Room No</label>
-                            <input type="text" class="form-control" id="placeRoomNo_${placeCount}" name="places[${placeCount}][room_no]" required>
+                            <input type="text" class="form-control" id="placeRoomNo_${placeCount}" name="places[${placeCount}][room_no]" >
                         </div>
                         <div class="col-md-3">
                             <label for="placeAddress_${placeCount}">Place Address</label>
-                            <textarea class="form-control" id="placeAddress_${placeCount}" name="places[${placeCount}][address]" rows="2" required></textarea>
+                            <textarea class="form-control" id="placeAddress_${placeCount}" name="places[${placeCount}][address]" rows="2" ></textarea>
                         </div>
                         <div class="col-md-2">
                             <label for="checkIn_${placeCount}">Check In</label>
-                            <input type="date" class="form-control" id="checkIn_${placeCount}" name="places[${placeCount}][check_in]" min="${today}" required>
+                            <input type="date" class="form-control" id="checkIn_${placeCount}" name="places[${placeCount}][check_in]" min="${today}" >
                         </div>
                         <div class="col-md-2">
                             <label for="checkOut_${placeCount}">Check Out</label>
-                            <input type="date" class="form-control" id="checkOut_${placeCount}" name="places[${placeCount}][check_out]" required>
+                            <input type="date" class="form-control" id="checkOut_${placeCount}" name="places[${placeCount}][check_out]" >
                         </div>
                         <div class="col-md-12 text-end">
                             <button type="button" class="btn btn-danger btn-sm remove-place">Remove</button>
@@ -1185,7 +1420,7 @@
         }
 
         function setupTableEvents(table) {
-            $('#inviteMemberTable tbody').off('change', '.row-check').on('change', '.row-check', function (e) {
+            $('#inviteMemberTable tbody').off('change', '.row-check').on('change', '.row-check', function(e) {
                 let tr = $(this).closest('tr');
                 let row = table.row(tr);
                 let rowData = row.data();
@@ -1202,9 +1437,11 @@
                 updateInviteButton();
             });
 
-            $('#inviteMemberTable tbody').off('click', '.add-details-btn').on('click', '.add-details-btn', function (e) {
+            $('#inviteMemberTable tbody').off('click', '.add-details-btn').on('click', '.add-details-btn', function(e) {
                 e.preventDefault();
                 const memberId = $(this).data('member-id');
+                const eventId = $('#eventSelect').val();
+
                 $('#detailMemberId').val(memberId);
                 $('#detailFamilyMemberId').val('');
                 $('#arrivalMode').val('');
@@ -1217,59 +1454,63 @@
                 $('#tiffinCheck').prop('checked', false);
                 placeCount = 1;
                 $('#placeDetailsContainer').html(`
-                    <div class="place-entry" data-index="1">
-                        <div class="row mb-2">
-                            <div class="col-md-3">
-                                <label for="placeType_1">Select Place</label>
-                                <select class="form-select" id="placeType_1" name="places[1][place_id]" required>
-                                    <option value="">Select Place</option>
-                                </select>
-                            </div>
-                            <div class="col-md-2">
-                                <label for="placeRoomNo_1">Place Room No</label>
-                                <input type="text" class="form-control" id="placeRoomNo_1" name="places[1][room_no]" required>
-                            </div>
-                            <div class="col-md-3">
-                                <label for="placeAddress_1">Place Address</label>
-                                <textarea class="form-control" id="placeAddress_1" name="places[1][address]" rows="2" required></textarea>
-                            </div>
-                            <div class="col-md-2">
-                                <label for="checkIn_1">Check In</label>
-                                <input type="date" class="form-control" id="checkIn_1" name="places[1][check_in]" required>
-                            </div>
-                            <div class="col-md-2">
-                                <label for="checkOut_1">Check Out</label>
-                                <input type="date" class="form-control" id="checkOut_1" name="places[1][check_out]" required>
-                            </div>
-                            <div class="col-md-12 text-end">
-                                <button type="button" class="btn btn-danger btn-sm remove-place" style="display: none;">Remove</button>
-                            </div>
-                        </div>
+            <div class="place-entry" data-index="1">
+                <div class="row mb-2">
+                    <div class="col-md-3">
+                        <label for="placeType_1">Select Place</label>
+                        <select class="form-select" id="placeType_1" name="places[1][place_id]" >
+                            <option value="">Select Place</option>
+                        </select>
                     </div>
-                `);
+                    <div class="col-md-2">
+                        <label for="placeRoomNo_1">Place Room No</label>
+                        <input type="text" class="form-control" id="placeRoomNo_1" name="places[1][room_no]" >
+                    </div>
+                    <div class="col-md-3">
+                        <label for="placeAddress_1">Place Address</label>
+                        <textarea class="form-control" id="placeAddress_1" name="places[1][address]" rows="2" ></textarea>
+                    </div>
+                    <div class="col-md-2">
+                        <label for="checkIn_1">Check In</label>
+                        <input type="date" class="form-control" id="checkIn_1" name="places[1][check_in]" >
+                    </div>
+                    <div class="col-md-2">
+                        <label for="checkOut_1">Check Out</label>
+                        <input type="date" class="form-control" id="checkOut_1" name="places[1][check_out]" >
+                    </div>
+                    <div class="col-md-12 text-end">
+                        <button type="button" class="btn btn-danger btn-sm remove-place" style="display: none;">Remove</button>
+                    </div>
+                </div>
+            </div>
+        `);
                 $('#giftSelect').val('');
-                loadExistingDetails(memberId, '', function (data) {
+
+                loadExistingDetails(memberId, '', function(data) {
                     console.log("Fetched details:", data);
                     if (data) {
                         setTimeout(() => {
                             populateDetailForm(data);
                             loadPlaceTypes(() => {
-                                setMinDateForCheckIn();
+                                setEventDateConstraints(eventId); // Set date constraints
                                 $('#detailModal').modal('show');
                             });
-                        }, 100); // Delay to ensure DOM is ready
+                        }, 100);
                     } else {
-                        loadPlaceTypes();
-                        setMinDateForCheckIn();
-                        $('#detailModal').modal('show');
+                        loadPlaceTypes(() => {
+                            setEventDateConstraints(eventId); // Set date constraints
+                            $('#detailModal').modal('show');
+                        });
                     }
                 });
             });
 
-            $('#inviteMemberTable tbody').off('click', '.add-family-details-btn').on('click', '.add-family-details-btn', function (e) {
+            $('#inviteMemberTable tbody').off('click', '.add-family-details-btn').on('click', '.add-family-details-btn', function(e) {
                 e.preventDefault();
                 const familyId = $(this).data('family-id');
                 const memberId = $(this).data('member-id');
+                const eventId = $('#eventSelect').val();
+
                 $('#detailMemberId').val(memberId);
                 $('#detailFamilyMemberId').val(familyId);
                 $('#arrivalMode').val('');
@@ -1282,48 +1523,48 @@
                 $('#tiffinCheck').prop('checked', false);
                 placeCount = 1;
                 $('#placeDetailsContainer').html(`
-                    <div class="place-entry" data-index="1">
-                        <div class="row mb-2">
-                            <div class="col-md-3">
-                                <label for="placeType_1">Select Place</label>
-                                <select class="form-select" id="placeType_1" name="places[1][place_id]" required>
-                                    <option value="">Select Place</option>
-                                </select>
-                            </div>
-                            <div class="col-md-2">
-                                <label for="placeRoomNo_1">Place Room No</label>
-                                <input type="text" class="form-control" id="placeRoomNo_1" name="places[1][room_no]" required>
-                            </div>
-                            <div class="col-md-3">
-                                <label for="placeAddress_1">Place Address</label>
-                                <textarea class="form-control" id="placeAddress_1" name="places[1][address]" rows="2" required></textarea>
-                            </div>
-                            <div class="col-md-2">
-                                <label for="checkIn_1">Check In</label>
-                                <input type="date" class="form-control" id="checkIn_1" name="places[1][check_in]" required>
-                            </div>
-                            <div class="col-md-2">
-                                <label for="checkOut_1">Check Out</label>
-                                <input type="date" class="form-control" id="checkOut_1" name="places[1][check_out]" required>
-                            </div>
-                            <div class="col-md-12 text-end">
-                                <button type="button" class="btn btn-danger btn-sm remove-place" style="display: none;">Remove</button>
-                            </div>
-                        </div>
+            <div class="place-entry" data-index="1">
+                <div class="row mb-2">
+                    <div class="col-md-3">
+                        <label for="placeType_1">Select Place</label>
+                        <select class="form-select" id="placeType_1" name="places[1][place_id]" >
+                            <option value="">Select Place</option>
+                        </select>
                     </div>
-                `);
+                    <div class="col-md-2">
+                        <label for="placeRoomNo_1">Place Room No</label>
+                        <input type="text" class="form-control" id="placeRoomNo_1" name="places[1][room_no]" >
+                    </div>
+                    <div class="col-md-3">
+                        <label for="placeAddress_1">Place Address</label>
+                        <textarea class="form-control" id="placeAddress_1" name="places[1][address]" rows="2" ></textarea>
+                    </div>
+                    <div class="col-md-2">
+                        <label for="checkIn_1">Check In</label>
+                        <input type="date" class="form-control" id="checkIn_1" name="places[1][check_in]" >
+                    </div>
+                    <div class="col-md-2">
+                        <label for="checkOut_1">Check Out</label>
+                        <input type="date" class="form-control" id="checkOut_1" name="places[1][check_out]" >
+                    </div>
+                    <div class="col-md-12 text-end">
+                        <button type="button" class="btn btn-danger btn-sm remove-place" style="display: none;">Remove</button>
+                    </div>
+                </div>
+            </div>
+        `);
                 $('#giftSelect').val('');
-                loadExistingDetails(memberId, familyId, function (data) {
-                    if (data) {
-                        populateDetailForm(data);
-                    }
-                    loadPlaceTypes();
-                    setMinDateForCheckIn();
-                    $('#detailModal').modal('show');
+
+                loadExistingDetails(memberId, familyId, function(data) {
+                    populateDetailForm(data);
+                    loadPlaceTypes(() => {
+                        setEventDateConstraints(eventId); // Set date constraints
+                        $('#detailModal').modal('show');
+                    });
                 });
             });
 
-            $(document).off('click', '.add-family-member').on('click', '.add-family-member', function (e) {
+            $(document).off('click', '.add-family-member').on('click', '.add-family-member', function(e) {
                 e.preventDefault();
                 const memberId = $(this).data('member-id');
                 const $modal = $("#addMemberModal");
@@ -1333,7 +1574,7 @@
                 $modal.find('#familyFieldsContainer').empty();
                 $modal.find('#family_count').val('0');
 
-                $('#addFamilyBtn').off('click').on('click', function () {
+                $('#addFamilyBtn').off('click').on('click', function() {
                     let $container = $modal.find("#familyFieldsContainer");
                     let familyCount = parseInt($modal.find("#family_count").val()) || 0;
                     if (familyCount <= 0) {
@@ -1346,10 +1587,10 @@
                             $container.append(`
                                 <div class="row mb-2 family-member" id="member_${i}">
                                     <div class="col-md-5">
-                                        <input type="text" class="form-control" name="family_members[${i}][name]" placeholder="Member Name" required>
+                                        <input type="text" class="form-control" name="family_members[${i}][name]" placeholder="Member Name" >
                                     </div>
                                     <div class="col-md-5">
-                                        <input type="tel" class="form-control" name="family_members[${i}][mobile_no]" placeholder="Member Mobile Number" required>
+                                        <input type="tel" class="form-control" name="family_members[${i}][mobile_no]" placeholder="Member Mobile Number" >
                                     </div>
                                     <div class="col-md-2">
                                         <button type="button" class="btn btn-danger btn-sm remove-member" data-id="member_${i}">×</button>
@@ -1365,7 +1606,7 @@
                     $modal.find("#family_count").val($container.find(".family-member").length);
                 });
 
-                $modal.off('click', '.remove-member').on('click', '.remove-member', function () {
+                $modal.off('click', '.remove-member').on('click', '.remove-member', function() {
                     let $row = $(this).closest('.family-member');
                     let id = $(this).data('id');
                     $modal.find(`#${id}`).remove();
@@ -1373,19 +1614,30 @@
                     $modal.find("#family_count").val(remainingCount);
                 });
 
-                $('#addMemberForm').off('submit').on('submit', function (e) {
+                $('#addMemberForm').off('submit').on('submit', function(e) {
                     e.preventDefault();
+                    let selectedEventId = $('#eventSelect').val(); // Assuming you have the event select element
+                    console.log("selectedEventId", selectedEventId);
+
                     let $form = $(this);
                     if (!$form[0].checkValidity()) {
                         $form[0].reportValidity();
                         return;
                     }
+
                     let formData = $form.serializeArray();
                     let dataToSend = {
                         memberid: $('#memberId').val(),
                         family_count: $('#family_count').val(),
-                        family_members: []
+                        family_members: [],
                     };
+                    if ($('#addToMainTable').prop('checked')) {
+                        dataToSend.status = 'permanent';
+                    } else {
+                        dataToSend.status = 'temporary';
+                        dataToSend.event_id = selectedEventId;
+                    }
+
                     formData.forEach(item => {
                         let match = item.name.match(/family_members\[(\d+)\]\[(name|mobile_no)\]/);
                         if (match) {
@@ -1397,7 +1649,10 @@
                             dataToSend.family_members[index][field] = item.value;
                         }
                     });
+
+                    // Filter out incomplete family member data
                     dataToSend.family_members = dataToSend.family_members.filter(member => member && member.name && member.mobile_no);
+
                     if (dataToSend.family_members.length === 0) {
                         Swal.fire({
                             icon: 'warning',
@@ -1406,14 +1661,22 @@
                         });
                         return;
                     }
+
+                    // Send the AJAX request
                     $.ajax({
                         url: '../controller/invites/add-family-members.php',
                         type: 'POST',
                         data: JSON.stringify(dataToSend),
                         contentType: 'application/json',
                         dataType: 'json',
-                        success: function (response) {
+                        success: function(response) {
+                            console.log("response", response);
+
                             if (response.status === 'success') {
+                                // Get the newly added family members from the response (this should only be the newly added members)
+                                const newlyAddedFamilyMembers = response.family_members; // Assuming this contains only newly added members
+
+                                // Show success message
                                 Swal.fire({
                                     icon: 'success',
                                     title: 'Success',
@@ -1422,8 +1685,12 @@
                                     timerProgressBar: true,
                                     showConfirmButton: false
                                 });
+
+                                // Close the modal
                                 $('#addMemberModal').modal('hide');
-                                updateMemberRow(dataToSend.memberid, response.family_members || []);
+
+                                // Update only the new family members in the row
+                                updateMemberRow(dataToSend.memberid, newlyAddedFamilyMembers);
                             } else {
                                 Swal.fire({
                                     icon: 'error',
@@ -1432,7 +1699,7 @@
                                 });
                             }
                         },
-                        error: function (xhr, status, error) {
+                        error: function(xhr, status, error) {
                             Swal.fire({
                                 icon: 'error',
                                 title: 'Error',
@@ -1441,9 +1708,10 @@
                         }
                     });
                 });
+
             });
 
-            $('#inviteButton').off('click').on('click', function () {
+            $('#inviteButton').off('click').on('click', function() {
                 let selectedEventId = $('#eventSelect').val();
                 if (!selectedEventId) {
                     Swal.fire({
@@ -1460,12 +1728,12 @@
                 let invites = [];
                 let newFamilyMemberCount = 0;
 
-                $('.row-check:checked').each(function () {
+                $('.row-check:checked').each(function() {
                     let row = table.row($(this).closest('tr'));
                     let rowData = row.data();
                     let rowIndex = row.index();
 
-                    $(`.family-table[data-row="${rowIndex}"] .family-check:checked`).each(function () {
+                    $(`.family-table[data-row="${rowIndex}"] .family-check:checked`).each(function() {
                         let familyMemberId = $(this).data('family-id');
                         if (!invitedFamilyMembers.has(String(familyMemberId))) {
                             invites.push({
@@ -1497,7 +1765,7 @@
                         invites: JSON.stringify(invites)
                     },
                     dataType: 'json',
-                    success: function (response) {
+                    success: function(response) {
                         if (response.status === 'success') {
                             invites.forEach(invite => {
                                 if (invite.family_member_id) {
@@ -1519,7 +1787,7 @@
 
                             $('#selectAll').prop('checked', false);
                             $('.row-check').prop('checked', false);
-                            table.rows().every(function () {
+                            table.rows().every(function() {
                                 if (this.child.isShown()) {
                                     this.child.hide();
                                 }
@@ -1533,7 +1801,7 @@
                             });
                         }
                     },
-                    error: function (xhr, status, error) {
+                    error: function(xhr, status, error) {
                         Swal.fire({
                             icon: 'error',
                             title: 'Error',
@@ -1544,17 +1812,17 @@
             });
         }
 
-        $('#arrivalMode').on('change', function () {
+        $('#arrivalMode').on('change', function() {
             updateArrivalFields($(this).val());
         });
 
-        $('#departureMode').on('change', function () {
+        $('#departureMode').on('change', function() {
             updateDepartureFields($(this).val());
         });
 
-        $('#addMoreplace').on('click', function () {
+        $('#addMoreplace').on('click', function() {
             let existingPlaces = [];
-            $('.place-entry').each(function () {
+            $('.place-entry').each(function() {
                 const index = $(this).data('index');
                 existingPlaces.push({
                     place_id: $(`#placeType_${index}`).val(),
@@ -1578,17 +1846,17 @@
             setMinDateForCheckIn();
         });
 
-        $('#placeDetailsContainer').on('click', '.remove-place', function () {
+        $('#placeDetailsContainer').on('click', '.remove-place', function() {
             $(this).closest('.place-entry').remove();
             placeCount--;
             updatePlaceCount();
             toggleRemoveButtons();
         });
 
-        $('#detailForm').on('submit', function (e) {
+        $('#detailForm').on('submit', function(e) {
             e.preventDefault();
             let isValid = true;
-            $('.place-entry').each(function () {
+            $('.place-entry').each(function() {
                 const index = $(this).data('index');
                 const $checkInInput = $(`#checkIn_${index}`);
                 const $checkOutInput = $(`#checkOut_${index}`);
@@ -1607,7 +1875,9 @@
             const departureMode = $('#departureMode').val();
             const tiffinRequired = $('#tiffinCheck').is(':checked');
             const placeCountValue = $('#placeCount').val();
-            const gift = $('#giftSelect').val();
+            const gifts = $('.gift-checkbox:checked').map(function() {
+                return $(this).val();
+            }).get();
             let arrivalDetails = {};
             let departureDetails = {};
             let places = [];
@@ -1619,6 +1889,7 @@
                         flightName: $('#arrivalFlightName').val(),
                         airport: $('#arrivalAirport').val(),
                         arrivalTerminal: $('#arrivalTerminal').val(),
+                        arrivalDateAir: $('#arrivalDateAir').val(),
                         arrivalTimeAir: $('#arrivalTimeAir').val()
                     };
                     break;
@@ -1628,6 +1899,7 @@
                         trainNumber: $('#arrivalTrainNumber').val(),
                         trainName: $('#arrivalTrainName').val(),
                         station: $('#arrivalStation').val(),
+                        arrivalDateTrain: $('#arrivalDateTrain').val(),
                         arrivalTimeTrain: $('#arrivalTimeTrain').val()
                     };
                     break;
@@ -1640,12 +1912,14 @@
                             busName: $('#arrivalBusName').val(),
                             busStop: $('#arrivalBusStop').val(),
                             busNo: $('#arrivalBusNo').val(),
+                            arrivalDateBus: $('#arrivalDateBus').val(),
                             arrivalTimeBus: $('#arrivalTimeBus').val()
                         };
                     } else if (arrivalRoadMode === 'self') {
                         arrivalDetails = {
                             mode: 'road',
                             roadMode: 'self',
+                            arrivalDateSelf: $('#arrivalDateSelf').val(),
                             arrivalTimeSelf: $('#arrivalTimeSelf').val()
                         };
                     }
@@ -1659,6 +1933,7 @@
                         flightName: $('#departureFlightName').val(),
                         airport: $('#departureAirport').val(),
                         depatureTerminal: $('#departureTerminal').val(),
+                        departureDateAir: $('#departureDateAir').val(),
                         departureTimeAir: $('#departureTimeAir').val()
                     };
                     break;
@@ -1668,6 +1943,7 @@
                         trainNumber: $('#departureTrainNumber').val(),
                         trainName: $('#departureTrainName').val(),
                         station: $('#departureStation').val(),
+                        departureDateTrain: $('#departureDateTrain').val(),
                         departureTimeTrain: $('#departureTimeTrain').val()
                     };
                     break;
@@ -1680,18 +1956,20 @@
                             busName: $('#departureBusName').val(),
                             busStop: $('#departureBusStop').val(),
                             busNo: $('#departureBusNo').val(),
+                            departureDateBus: $('#departureDateBus').val(),
                             departureTimeBus: $('#departureTimeBus').val()
                         };
                     } else if (departureRoadMode === 'self') {
                         departureDetails = {
                             mode: 'road',
                             roadMode: 'self',
+                            departureDateSelf: $('#departureDateSelf').val(),
                             departureTimeSelf: $('#departureTimeSelf').val()
                         };
                     }
                     break;
             }
-            $('.place-entry').each(function () {
+            $('.place-entry').each(function() {
                 const index = $(this).data('index');
                 places.push({
                     place_id: $(`#placeType_${index}`).val(),
@@ -1713,19 +1991,26 @@
                     tiffinRequired: tiffinRequired,
                     places: places,
                     placeCount: placeCountValue,
-                    gift: gift
+                    gifts: gifts
                 }),
                 contentType: 'application/json',
-                success: function (response) {
+                success: function(response) {
                     Swal.fire({
                         icon: 'success',
                         title: 'Success',
                         text: response.message,
                         timer: 2000
                     });
+
+                    if (typeof table !== 'undefined') {
+                        table.ajax.reload(null, false); // `false` keeps the current pagination
+                    } else {
+                        console.error("DataTable 'table' is not initialized");
+                    }
+
                     $('#detailModal').modal('hide');
                 },
-                error: function (xhr, status, error) {
+                error: function(xhr, status, error) {
                     Swal.fire({
                         icon: 'error',
                         title: 'Error',
@@ -1738,7 +2023,7 @@
 
         // Add this within setupTableEvents or as a separate event handler
         // Event handler for uninvite buttons
-        $('#inviteMemberTable tbody, .family-table tbody').off('click', '.uninvite-btn').on('click', '.uninvite-btn', function (e) {
+        $('#inviteMemberTable tbody, .family-table tbody').off('click', '.uninvite-btn').on('click', '.uninvite-btn', function(e) {
             e.preventDefault();
             const $button = $(this);
             const memberId = $button.data('member-id');
@@ -1789,10 +2074,10 @@
                 type: 'POST',
                 data: postData,
                 dataType: 'json',
-                beforeSend: function () {
+                beforeSend: function() {
                     $button.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Processing');
                 },
-                success: function (response) {
+                success: function(response) {
                     if (response.success === true) {
                         Swal.fire({
                             icon: 'success',
@@ -1834,28 +2119,29 @@
                         });
                     }
                 },
-                error: function (xhr, status, error) {
+                error: function(xhr, status, error) {
                     Swal.fire({
                         icon: 'error',
                         title: 'Error',
                         text: 'An error occurred while uninviting: ' + error
                     });
                 },
-                complete: function () {
+                complete: function() {
                     $button.prop('disabled', false).html('<i class="fas fa-ban"></i> Uninvite');
                 }
             });
         }
 
 
-        $('#eventSelect').on('change', function () {
+        $('#eventSelect').on('change', function() {
+            const eventId = $(this).val();
+            console.log('Event changed to:', eventId);
             loadMembers();
+            loadGifts(); // Ensure this is called
         });
 
         loadEvents();
         loadMembers();
-        loadGifts()
-        loadPlaceTypes();
         setMinDateForCheckIn();
         attachDateValidation();
     });

@@ -19,7 +19,7 @@
         </div>
     </div>
     <div class="d-flex">
-        <button type="button" class="btn btn-primary mx-3 mt-3 btn-sm" data-bs-toggle="modal"
+        <button type="button" class="btn btn-primary mx-3 mt-3 btn-sm giftButton" data-bs-toggle="modal"
             data-bs-target="#giftModal">
             <i class="bi bi-plus-lg"></i> Add
         </button>
@@ -44,6 +44,7 @@
                 <tr>
                     <th>ID</th>
                     <th>Gift type</th>
+                    <th>Event</th>
                     <th>Action</th>
                 </tr>
             </thead>
@@ -57,30 +58,29 @@
 <?php include 'layout/footer.php'; ?>
 
 <script>
-    $(document).ready(function () {
+    $(document).ready(function() {
         let giftTable = $('#giftTable').DataTable({
             "ajax": {
                 url: '../controller/gift/get-gifts.php',
                 type: 'GET',
                 dataType: 'json',
-                success: function (response) {
-                    console.log("AJAX Response:", response);
+                success: function(response) {
+                    // console.log("AJAX Response:", response);
                     if (response.data && response.data.length) {
                         giftTable.clear().rows.add(response.data).draw();
                     } else {
                         giftTable.clear().draw();
                     }
                 },
-                error: function (xhr, status, error) {
+                error: function(xhr, status, error) {
                     console.error("DataTable AJAX Error:", status, error, xhr.responseText);
                 }
             },
             responsive: true,
-            columns: [
-                {
+            columns: [{
                     "data": null,
-                    "render": function (data, type, row, meta) {
-                        return meta.row + 1;
+                    "render": function(data, type, row, meta) {
+                        return meta.row + 1; // Row number
                     }
                 },
                 {
@@ -88,18 +88,33 @@
                     width: "150px"
                 },
                 {
+                    "data": "event_name",
+                },
+                {
                     data: null,
-                    render: function (data, type, row) {
-                        return `
+                    render: function(data, type, row) {
+                        let editButton = "";
+                        let eventDate = new Date(row.event_start_date); 
+                        let today = new Date();
+                        today.setHours(0, 0, 0, 0);
+
+                        if (!isNaN(eventDate) && eventDate >= today) {
+                            editButton = `
                         <button class="btn btn-warning btn-sm edit-btn" 
-                                data-id="${row.id}" data-gift_name="${row.gift_name}">
+                                data-id="${row.id}" 
+                                data-gift_name="${row.gift_name}" 
+                                data-select_event="${row.event_id}">
                             <i class="fa fa-edit"></i>
-                        </button>
-                        <button class="btn btn-danger btn-sm delete-btn" 
-                                data-id="${row.id}">
-                            <i class="fa fa-trash"></i>
-                        </button>
-                    `;
+                        </button>`;
+                        }
+
+                        return `
+                    ${editButton}
+                    <button class="btn btn-danger btn-sm delete-btn" 
+                            data-id="${row.id}">
+                        <i class="fa fa-trash"></i>
+                    </button>
+                `;
                     }
                 }
             ],
@@ -108,11 +123,12 @@
             }
         });
 
+
         // Variable to store the current gift ID being edited
         let currentGiftId = null;
 
         // Reset modal to "Add" mode when closed
-        $('#giftModal').on('hidden.bs.modal', function () {
+        $('#giftModal').on('hidden.bs.modal', function() {
             $('#giftForm')[0].reset();
             $('#giftNameError').text('');
             $('#addGiftButton').show();
@@ -122,9 +138,14 @@
         });
 
         // Edit button click handler
-        $(document).on('click', '.edit-btn', function () {
+        $(document).on('click', '.edit-btn', function() {
             currentGiftId = $(this).data('id');
+            // console.log("efit button id",    currentGiftId);
+
             let gift_name = $(this).data('gift_name');
+            let select_event = $(this).data('select_event')
+            console.log("select_event", select_event);
+            $('#select_event').val(select_event);
             $('#gift_name').val(gift_name);
             $('#addGiftButton').hide();
             $('#updateGiftButton').show();
@@ -136,6 +157,7 @@
         // Function to handle both add and update AJAX calls
         function submitGiftForm(action, giftId = null) {
             let gift_name = $('#gift_name').val().trim();
+            const select_event = $('#select_event').val();
             if (!gift_name || gift_name.length < 3) {
                 $('#giftNameError').text('Please enter a valid gift name (at least 3 characters).');
                 return;
@@ -143,7 +165,8 @@
 
             let formData = {
                 action: action, // 'add_gift' or 'update_gift'
-                gift_name: gift_name
+                gift_name: gift_name,
+                select_event: select_event
             };
             if (giftId) {
                 formData.id = giftId; // Include ID for updates
@@ -154,12 +177,12 @@
                 type: 'POST',
                 data: formData,
                 dataType: 'json',
-                beforeSend: function () {
+                beforeSend: function() {
                     let button = (action === 'add_gift') ? '#addGiftButton' : '#updateGiftButton';
                     $(button).prop('disabled', true);
                     $(button).text('Submitting...');
                 },
-                success: function (response) {
+                success: function(response) {
                     if (response.success) {
                         Swal.fire({
                             icon: 'success',
@@ -176,7 +199,7 @@
                         $('#giftNameError').text(response.message || 'An error occurred');
                     }
                 },
-                error: function (xhr, status, error) {
+                error: function(xhr, status, error) {
                     Swal.fire({
                         icon: 'error',
                         title: 'Oops...',
@@ -184,7 +207,7 @@
                     });
                     console.error('AJAX Error:', error);
                 },
-                complete: function () {
+                complete: function() {
                     let button = (action === 'add_gift') ? '#addGiftButton' : '#updateGiftButton';
                     $(button).prop('disabled', false);
                     $(button).text(action === 'add_gift' ? 'Add' : 'Update');
@@ -193,8 +216,10 @@
         }
 
         // Delete button click handler
-        $(document).on('click', '.delete-btn', function () {
+        $(document).on('click', '.delete-btn', function() {
             let giftId = $(this).data('id');
+            // console.log("git id ", giftId);
+
             Swal.fire({
                 title: 'Are you sure?',
                 text: "You won't be able to revert this!",
@@ -209,9 +234,12 @@
                     $.ajax({
                         url: '../controller/gift/gift-controller.php',
                         type: 'POST',
-                        data: { action: 'delete_gift', id: giftId },
+                        data: {
+                            action: 'delete_gift',
+                            id: giftId
+                        },
                         dataType: 'json',
-                        success: function (response) {
+                        success: function(response) {
                             if (response.success) {
                                 Swal.fire({
                                     icon: 'success',
@@ -230,7 +258,7 @@
                                 });
                             }
                         },
-                        error: function (xhr, status, error) {
+                        error: function(xhr, status, error) {
                             Swal.fire({
                                 icon: 'error',
                                 title: 'Oops...',
@@ -244,16 +272,47 @@
 
         });
 
+        function loadEvents() {
+            $.ajax({
+                url: '../controller/event/get-events.php',
+                type: 'POST',
+                dataType: 'json',
+                success: function(response) {
+                    if (response.data) {
+                        $('#select_event').empty();
+                        $('#select_event').append('<option value="">Select an Event</option>');
+
+                        var today = new Date();
+                        today.setHours(0, 0, 0, 0);
+
+                        response.data.forEach(function(event) {
+                            var eventDate = new Date(event.start_date);
+                            // console.log('eventDate',eventDate);
+
+                            if (!isNaN(eventDate) && eventDate >= today) {
+                                var selected = (event.is_active === "YES") ? 'selected' : '';
+                                $('#select_event').append('<option value="' + event.id + '" ' + selected + '>' + event.event_name + '</option>');
+                            }
+                        });
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.log("Error fetching events:", error);
+                }
+            });
+        }
+
         // Handle Add Gift Button
-        $('#addGiftButton').on('click', function (e) {
+        $('#addGiftButton').on('click', function(e) {
             e.preventDefault();
             submitGiftForm('add_gift');
         });
 
         // Handle Update Gift Button
-        $('#updateGiftButton').on('click', function (e) {
+        $('#updateGiftButton').on('click', function(e) {
             e.preventDefault();
             submitGiftForm('update_gift', currentGiftId);
         });
+        loadEvents();
     });
 </script>

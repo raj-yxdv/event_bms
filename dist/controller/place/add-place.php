@@ -6,6 +6,7 @@ $data = $_POST;
 $placeName = trim($data['eventPlace']);
 $placeType = $data['placeType'];
 $contact = $data['placeContact'];
+$eventId = $data['selectEvent'];
 // Basic Validation
 if (empty($placeName) || strlen($placeName) < 3) {
     echo json_encode(['success' => false, 'message' => 'Event Name is required and must be at least 3 characters long.']);
@@ -21,8 +22,8 @@ if (empty($contact)) {
     exit;
 }
 // Prepare the SQL statement using prepared statements to prevent SQL injection
-$stmt = $conn->prepare("INSERT INTO places (place_name, place_type_id, place_contact) VALUES (?, ?, ?)");
-$stmt->bind_param("sis", $placeName, $placeType, $contact);
+$stmt = $conn->prepare("INSERT INTO places (place_name, place_type_id, place_contact, event_id) VALUES (?, ?, ?,?)");
+$stmt->bind_param("siss", $placeName, $placeType, $contact,$eventId);
 
 // Execute the query
 if ($stmt->execute()) {
@@ -36,4 +37,3 @@ $stmt->close();
 
 // Close the connection
 $conn->close();
-?>

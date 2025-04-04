@@ -16,6 +16,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 family_members.id AS family_member_id, 
                 family_members.name AS family_member_name,
                 family_members.mobile_no AS family_member_mobile_no,
+                family_members.status AS family_member_status,
+                family_members.event_id AS family_member_event_id,
                 states.name AS state,    
                 categories.category_name AS category, 
                 sub_categories.sub_category_name AS sub_cat_name,

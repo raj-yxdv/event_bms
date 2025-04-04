@@ -5,6 +5,12 @@
         <div class="invalid-feedback" id="giftNameError"></div>
 
     </div>
+    <div class="mb-3">
+        <label for="select_event" class="form-label">Event</label>
+        <select name="select_event" class="form-select select_event" id="select_event">
+            <option value="">Select Event</option>
+        </select>
+    </div>
     <div class="modal-footer">
         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
         <button type="button" id="addGiftButton" class="btn btn-primary">Add</button>

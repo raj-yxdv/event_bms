@@ -97,6 +97,7 @@ if (isset($_SESSION['alert'])) {
                     <th>Place Name</th>
                     <th>Place Type</th>
                     <th>Place Contact</th>
+                    <th>Event</th>
                     <th>Actions</th>
                 </tr>
             </thead>
@@ -109,8 +110,8 @@ if (isset($_SESSION['alert'])) {
 
 <?php include 'layout/footer.php'; ?>
 <script>
-    $(document).ready(function () {
-        
+    $(document).ready(function() {
+
 
         function loadPlaceTypes(selectedId = null) {
             return new Promise((resolve, reject) => {
@@ -118,8 +119,8 @@ if (isset($_SESSION['alert'])) {
                     url: "../controller/place/get-place-types.php",
                     type: 'GET',
                     dataType: 'json',
-                    success: function (response) {
-                        console.log('Place types loaded:', response); // Debug
+                    success: function(response) {
+                        // console.log('Place types loaded:', response); // Debug
                         $('#placeType').empty().append('<option value="">Please select type</option>');
                         response.forEach(place => {
                             const isSelected = (place.id == selectedId) ? 'selected' : '';
@@ -127,7 +128,7 @@ if (isset($_SESSION['alert'])) {
                         });
                         resolve();
                     },
-                    error: function (xhr, status, error) {
+                    error: function(xhr, status, error) {
                         console.error("Error loading place types:", status, error, xhr.responseText);
                         reject(error);
                     }
@@ -135,48 +136,103 @@ if (isset($_SESSION['alert'])) {
             });
         }
 
+        let availableEventIds = new Set(); // Store event IDs globally
+
+        function loadEvents(selectedEventId) {
+            return new Promise((resolve, reject) => {
+                $.ajax({
+                    url: '../controller/event/get-events.php',
+                    type: 'POST',
+                    dataType: 'json',
+                    success: function(response) {
+                        if (response.data) {
+                            $('.selectEvent').empty().append('<option value="">Select an Event</option>');
+                            availableEventIds.clear(); // Reset stored event IDs
+
+                            var today = new Date();
+                            today.setHours(0, 0, 0, 0);
+
+                            response.data.forEach(function(event) {
+                                var eventDate = new Date(event.start_date);
+                                if (!isNaN(eventDate) && eventDate >= today) {
+                                    availableEventIds.add(event.id); // Store valid event IDs
+                                    const selected = (event.id == selectedEventId) ? 'selected' : '';
+                                    $('.selectEvent').append(`<option value="${event.id}" ${selected}>${event.event_name}</option>`);
+                                }
+                            });
+
+                            resolve();
+                        } else {
+                            reject("No event data found");
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        console.log("Error fetching events:", error);
+                        reject(error);
+                    }
+                });
+            });
+        }
+
+
+
+
         // Initialize DataTable
         let placeTable = $('#placeTable').DataTable({
             ajax: {
                 url: '../controller/place/get-places.php',
                 type: "GET",
                 dataType: "json",
-                error: function (xhr, status, error) {
+                error: function(xhr, status, error) {
                     console.error("DataTable AJAX Error:", status, error, xhr.responseText);
                 }
             },
             columns: [{
-                data: null,
-                render: (data, type, row, meta) => meta.row + 1,
-                width: "20px"
-            },
-            {
-                data: 'place_name'
-            },
-            {
-                data: 'place_type_name'
-            },
-            {
-                data: 'place_contact'
-            },
-            {
-                data: null,
-                render: function (data, type, row) {
-                    return `
+                    data: null,
+                    render: (data, type, row, meta) => meta.row + 1,
+                    width: "20px"
+                },
+                {
+                    data: 'place_name'
+                },
+                {
+                    data: 'place_type_name'
+                },
+                {
+                    data: 'place_contact'
+                },
+                {
+                    data: null
+                },
+                {
+                    data: null,
+                    render: function(data, type, row) {
+                        let editButton = "";
+                        let eventDate = new Date(row.event_start_date); // Assuming your event start date is available in 'event_start_date'
+                        let today = new Date();
+                        today.setHours(0, 0, 0, 0);
+
+                        if (!isNaN(eventDate) && eventDate >= today) {
+                            // Show the edit button only if the event date is in the future or today
+                            editButton = `
                         <button class="btn btn-warning btn-sm edit-btn" 
                                 data-id="${data.id}" 
                                 data-place-name="${row.place_name}" 
                                 data-place-type-id="${row.place_type_id}"
-                                data-place-contact="${row.place_contact}">
-                            <i class="fa fa-edit"></i>
-                        </button>
-                        <button class="btn btn-danger btn-sm delete-btn" 
-                                data-id="${row.id}">
-                            <i class="fa fa-trash"></i>
-                        </button>
-                    `;
+                                data-place-contact="${row.place_contact}"
+                                data-event-id="${row.event_id}">
+                                <i class="fa fa-edit"></i>
+                        </button>`;
+                        }
+
+                        return `
+                    ${editButton}
+                    <button class="btn btn-danger btn-sm delete-btn" data-id="${row.id}">
+                        <i class="fa fa-trash"></i>
+                    </button>
+                `;
+                    }
                 }
-            }
             ],
             responsive: true,
             language: {
@@ -185,32 +241,35 @@ if (isset($_SESSION['alert'])) {
         });
 
         // Edit Button Click Handler
-        $('#placeTable').on('click', '.edit-btn', function () {
+        $('#placeTable').on('click', '.edit-btn', function() {
             const id = $(this).data('id');
             const placeName = $(this).data('place-name');
             const placeTypeId = $(this).data('place-type-id');
-            const placeContact = $(this).data('place-contact')
-            console.log("Editing place:", {
-                id,
-                placeName,
-                placeTypeId,
-                placeContact
-            });
+            const placeContact = $(this).data('place-contact');
+            const event_id = $(this).data('event-id');
+            console.log('event_id', event_id);
 
             $('#placeId').val(id);
             $('#eventPlace').val(placeName);
             $('#placeContact').val(placeContact);
             $('#placeModalLabel').text('Update Place');
 
-            loadPlaceTypes(placeTypeId).then(() => {
+            // First, load events and select the correct one
+            loadEvents(event_id).then(() => {
+                $('#selectEvent').val(event_id); // Ensure the correct event is selected
+
+                // Now, load place types and show the modal
+                return loadPlaceTypes(placeTypeId);
+            }).then(() => {
                 $('#addPlaceButton').hide();
                 $('#updatePlaceButton').show();
                 $('#placeModal').modal('show');
-            }).catch(error => console.error('Error loading place types:', error));
+            }).catch(error => console.error('Error:', error));
         });
 
+
         // Add Place Button Click Handler
-        $('.btn-primary[data-bs-toggle="modal"]').click(function () {
+        $('.btn-primary[data-bs-toggle="modal"]').click(function() {
             console.log('Add button clicked'); // Debug
             resetForm();
             loadPlaceTypes().then(() => {
@@ -229,12 +288,12 @@ if (isset($_SESSION['alert'])) {
         }
 
         // Close Modal Event - Clear Form & Errors
-        $('#placeModal').on('hidden.bs.modal', function () {
+        $('#placeModal').on('hidden.bs.modal', function() {
             resetForm();
         });
 
         // Form Submission Handler
-        $('#eventForm').on('submit', function (e) {
+        $('#eventForm').on('submit', function(e) {
             e.preventDefault();
 
             let eventPlace = $('#eventPlace').val().trim();
@@ -276,7 +335,7 @@ if (isset($_SESSION['alert'])) {
                 type: 'POST',
                 data: formData,
                 dataType: 'json',
-                success: function (response) {
+                success: function(response) {
                     console.log('Server response:', response); // Debug
                     if (response.success) {
                         Swal.fire({
@@ -297,7 +356,7 @@ if (isset($_SESSION['alert'])) {
                         });
                     }
                 },
-                error: function (xhr, status, error) {
+                error: function(xhr, status, error) {
                     console.error("Form submission error:", status, error, xhr.responseText);
                     Swal.fire({
                         icon: 'error',
@@ -309,7 +368,7 @@ if (isset($_SESSION['alert'])) {
             });
         });
 
-        $('#placeTable').on('click', '.delete-btn', function () {
+        $('#placeTable').on('click', '.delete-btn', function() {
             const id = $(this).data('id');
             // console.log("id", id );
             Swal.fire({
@@ -326,9 +385,11 @@ if (isset($_SESSION['alert'])) {
                     $.ajax({
                         url: '../controller/place/delete-place.php',
                         type: 'POST',
-                        data: { id: id },
+                        data: {
+                            id: id
+                        },
                         dataType: 'json',
-                        success: function (response) {
+                        success: function(response) {
                             console.log('Server response:', response); // Debug
                             if (response.success) {
                                 Swal.fire({
@@ -349,7 +410,7 @@ if (isset($_SESSION['alert'])) {
                                 });
                             }
                         },
-                        error: function (xhr, status, error) {
+                        error: function(xhr, status, error) {
                             console.error("Form submission error:", status, error, xhr.responseText);
                             Swal.fire({
                                 icon: 'error',
@@ -363,10 +424,10 @@ if (isset($_SESSION['alert'])) {
             });
         });
 
-
+        loadEvents();
         // Load place types on page load
         loadPlaceTypes().then(() => {
-            console.log('Initial place types loaded');
+            // console.log('Initial place types loaded');
         }).catch(error => console.error('Initial load error:', error));
     });
 </script>

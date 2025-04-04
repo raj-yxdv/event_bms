@@ -72,7 +72,7 @@
 <?php include 'layout/footer.php'; ?>
 
 <script>
-    $(document).ready(function () {
+    $(document).ready(function() {
         let reportsTable;
         let invitedMembers = new Set();
         let invitedFamilyMembers = new Set();
@@ -80,18 +80,47 @@
         function initializeDataTable() {
             reportsTable = $('#reportsTable').DataTable({
                 "destroy": true,
-                "columns": [
-                    { data: null, width: "20px" },
-                    { data: "last_name" },
-                    { data: "family_member_name" },
-                    { data: "family_member_mobile_no" },
-                    { data: "category" },
-                    { data: "sub_cat_name" },
-                    { data: "tiffin" },
-                    { data: "gift_name" }
+                "columns": [{
+                        data: null,
+                        width: "20px"
+                    },
+                    {
+                        data: "last_name"
+                    },
+                    {
+                        data: "family_member_name",
+                        width: "150px"
+                    },
+                    {
+                        data: "family_member_mobile_no",
+                        width: "150px"
+
+                    },
+                    {
+                        data: "category",
+                        width: "120px"
+
+                    },
+                    {
+                        data: "sub_cat_name",
+                        width: "120px"
+
+                    },
+                    {
+                        data: "tiffin",
+                        width: "120px"
+
+                    },
+                    {
+                        data: "gift_names"
+                    } // Display comma-separated gift names here
                 ],
-                "rowCallback": function (row, data, index) {
+                "rowCallback": function(row, data, index) {
                     $('td:eq(0)', row).html(index + 1);
+
+                    // Handle gift names column (if necessary, split and format them)
+                    const giftNames = data.gift_names ? data.gift_names.split(',').map(name => name.trim()).join(', ') : 'No gifts';
+                    $('td:eq(7)', row).html(giftNames); // Assuming the gift names are in the 8th column (index 7)
 
                     // Create and append the child row
                     const detailsHtml = formatDetails(data);
@@ -106,6 +135,8 @@
         }
 
         function formatDetails(data) {
+            console.log("formatDetails", data);
+            
             const arrivalDetails = formatTransportDetails(data, 'arrival');
             const departureDetails = formatTransportDetails(data, 'departure');
 
@@ -155,67 +186,88 @@
             }
 
             return `
-    <tr class="details-row">
-        <td colspan="8">
-            <table width="100%">
-                <tr>
-                    <th>Arrival</th>
-                    <th>Stay</th>
-                    <th>Departure</th>
+                <tr class="details-row">
+                    <td colspan="8">
+                        <table width="100%">
+                            <tr>
+                                <th>Arrival</th>
+                                <th>Stay</th>
+                                <th>Departure</th>
+                            </tr>
+                            <tr>
+                                <td>${arrivalDetails}</td>
+                                <td>${stayDetails}</td>
+                                <td>${departureDetails}</td>
+                            </tr>
+                        </table>
+                    </td>
                 </tr>
-                <tr>
-                    <td>${arrivalDetails}</td>
-                    <td>${stayDetails}</td>
-                    <td>${departureDetails}</td>
-                </tr>
-            </table>
-        </td>
-    </tr>
-`;
+            `;
         }
 
         function formatTransportDetails(data, type) {
             const mode = data[`${type}_transport_mode`];
             let details = '<ul>';
+            console.log("data ", data);
+
+            // Determine the correct date field based on transport mode
+            let dateField = data[`${type}_date`] || "";
+
+            if (mode === "air") {
+                dateField = data[`${type}_air_date`] || dateField;
+            } else if (mode === "train") {
+                dateField = data[`${type}_train_date`] || dateField;
+            } else if (mode === "road") {
+                if (data[`${type}_road_type`] === "bus") {
+                    dateField = data[`${type}_bus_date`] || dateField;
+                }
+            }
+
+            // Check if the date is missing and needs updating
+            let dateDisplay = dateField && dateField !== "0000-00-00" ? dateField : `<span style="color: red;">N/A</span>`;
 
             switch (mode) {
                 case 'air':
                     details += `
-            <li>Air</li>
-            <li>Flight No: ${data[`${type}_flight_no`] || '-'}</li>
-            <li>Flight Name: ${data[`${type}_flight_name`] || '-'}</li>
-            <li>Airport: ${data[`${type}_airport`] || '-'}</li>
-            <li>Terminal: ${data[`${type}_terminal`] || '-'}</li>
-            <li>Time: ${data[`${type}_air_to${type === 'arrival' ? 'a' : 'd'}`] || '-'}</li>
-        `;
+                <li>Air</li>
+                <li>Flight No: ${data[`${type}_flight_no`] || '-'}</li>
+                <li>Flight Name: ${data[`${type}_flight_name`] || '-'}</li>
+                <li>Airport: ${data[`${type}_airport`] || '-'}</li>
+                <li>Terminal: ${data[`${type}_terminal`] || '-'}</li>
+                <li>Date: ${dateDisplay}</li>
+                <li>Time: ${data[`${type}_air_to${type === 'arrival' ? 'a' : 'd'}`] || '-'}</li>
+            `;
                     break;
                 case 'train':
                     details += `
-            <li>Train</li>
-            <li>Train No: ${data[`${type}_train_no`] || '-'}</li>
-            <li>Train Name: ${data[`${type}_train_name`] || '-'}</li>
-            <li>Station: ${data[`${type}_station`] || '-'}</li>
-            <li>Time: ${data[`${type}_train_to${type === 'arrival' ? 'a' : 'd'}`] || '-'}</li>
-        `;
+                <li>Train</li>
+                <li>Train No: ${data[`${type}_train_no`] || '-'}</li>
+                <li>Train Name: ${data[`${type}_train_name`] || '-'}</li>
+                <li>Station: ${data[`${type}_station`] || '-'}</li>
+                <li>Date: ${dateDisplay}</li>
+                <li>Time: ${data[`${type}_train_to${type === 'arrival' ? 'a' : 'd'}`] || '-'}</li>
+            `;
                     break;
                 case 'road':
                     if (data[`${type}_road_type`] === 'bus') {
                         details += `
-                <li>Bus</li>
-                <li>Bus No: ${data[`${type}_bus_no`] || '-'}</li>
-                <li>Bus Name: ${data[`${type}_bus_name`] || '-'}</li>
-                <li>Bus Stop: ${data[`${type}_bus_stop`] || '-'}</li>
-                <li>Time: ${data[`${type}_bus_to${type === 'arrival' ? 'a' : 'd'}`] || '-'}</li>
-            `;
+                    <li>Bus</li>
+                    <li>Bus No: ${data[`${type}_bus_no`] || '-'}</li>
+                    <li>Bus Name: ${data[`${type}_bus_name`] || '-'}</li>
+                    <li>Bus Stop: ${data[`${type}_bus_stop`] || '-'}</li>
+                    <li>Date: ${dateDisplay}</li>
+                    <li>Time: ${data[`${type}_bus_to${type === 'arrival' ? 'a' : 'd'}`] || '-'}</li>
+                `;
                     } else {
                         details += `
-                <li>Self</li>
-                <li>Time: ${data[`${type}_to${type === 'arrival' ? 'a' : 'd'}`] || '-'}</li>
-            `;
+                    <li>Self</li>
+                    <li>Date: ${dateDisplay}</li>
+                    <li>Time: ${data[`${type}_to${type === 'arrival' ? 'a' : 'd'}`] || '-'}</li>
+                `;
                     }
                     break;
                 default:
-                    details += '<li>No transport details</li>';
+                    details += '<li style="color: red;">N/A</li>';
             }
 
             details += '</ul>';
@@ -227,7 +279,7 @@
                 url: '../controller/event/get-events.php',
                 type: 'POST',
                 dataType: 'json',
-                success: function (response) {
+                success: function(response) {
                     if (response.data) {
                         populateEventDropdown(response.data);
                         const selectedEventId = $('#eventSelect').val();
@@ -236,7 +288,7 @@
                         }
                     }
                 },
-                error: function (xhr, status, error) {
+                error: function(xhr, status, error) {
                     console.error('AJAX error:', error);
                 }
             });
@@ -281,7 +333,7 @@
                     event_id: eventId
                 },
                 dataType: 'json',
-                success: function (response) {
+                success: function(response) {
                     if (response.status === 'success' && response.data) {
                         if (reportsTable) {
                             reportsTable.destroy();
@@ -291,13 +343,13 @@
                         reportsTable.clear().rows.add(response.data).draw();
                     }
                 },
-                error: function (xhr, status, error) {
+                error: function(xhr, status, error) {
                     console.error('AJAX error:', error);
                 }
             });
         }
 
-        $('#eventSelect').on('change', function () {
+        $('#eventSelect').on('change', function() {
             const eventId = $(this).val();
             if (eventId) {
                 loadMembers(eventId);

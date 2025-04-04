@@ -2,11 +2,13 @@
 require_once(__DIR__ . '/../../db/db-config.php');
 header('Content-Type: application/json');
 
+
 // Get POST data
 $action = $_POST['action'] ?? '';
 $gift_name = trim($_POST['gift_name'] ?? '');
 $gift_id = $_POST['id'] ?? null;
-
+$event_id = $_POST['select_event'] ?? null;
+// print_r($event_id);exit; 
 // Validation for add/update
 $response = [];
 if (($action === 'add_gift' || $action === 'update_gift') && (empty($gift_name) || strlen($gift_name) < 3)) {
@@ -20,8 +22,8 @@ if (($action === 'add_gift' || $action === 'update_gift') && (empty($gift_name) 
 
 if ($action === 'add_gift') {
     // Insert new gift
-    $stmt = $conn->prepare("INSERT INTO gifts (gift_name) VALUES (?)");
-    $stmt->bind_param("s", $gift_name);
+    $stmt = $conn->prepare("INSERT INTO gifts (gift_name, event_id) VALUES(?, ?)");
+    $stmt->bind_param("si", $gift_name, $event_id); // 'si' - string, integer
     $success = $stmt->execute();
 
     if ($success) {
@@ -35,6 +37,7 @@ if ($action === 'add_gift') {
             'message' => 'Failed to add gift: ' . $conn->error
         ];
     }
+    $stmt->close(); // Close the statement
 } elseif ($action === 'update_gift') {
     // Update existing gift
     if (empty($gift_id)) {
@@ -46,8 +49,8 @@ if ($action === 'add_gift') {
         exit;
     }
 
-    $stmt = $conn->prepare("UPDATE gifts SET gift_name = ? WHERE id = ?");
-    $stmt->bind_param("si", $gift_name, $gift_id);
+    $stmt = $conn->prepare("UPDATE gifts SET gift_name = ?, event_id = ? WHERE id = ?");
+    $stmt->bind_param("sii", $gift_name, $event_id, $gift_id); // 'sii' - string, integer, integer
     $success = $stmt->execute();
 
     if ($success) {
@@ -61,8 +64,10 @@ if ($action === 'add_gift') {
             'message' => 'Failed to update gift: ' . $conn->error
         ];
     }
+    $stmt->close(); // Close the statement
 } elseif ($action === 'delete_gift') {
     // Delete gift
+    // print_r($gift_id);exit;
     if (empty($gift_id)) {
         $response = [
             'success' => false,
@@ -73,7 +78,7 @@ if ($action === 'add_gift') {
     }
 
     $stmt = $conn->prepare("UPDATE gifts SET is_deleted = 'Y' WHERE id = ?");
-    $stmt->bind_param("i", $gift_id);
+    $stmt->bind_param("i", $gift_id); // 'i' - integer
     $success = $stmt->execute();
 
     if ($success) {
@@ -87,6 +92,7 @@ if ($action === 'add_gift') {
             'message' => 'Failed to delete gift: ' . $conn->error
         ];
     }
+    $stmt->close(); // Close the statement
 } else {
     $response = [
         'success' => false,
@@ -95,5 +101,5 @@ if ($action === 'add_gift') {
 }
 
 echo json_encode($response);
-$conn->close();
+$conn->close(); // Close the connection
 exit;
