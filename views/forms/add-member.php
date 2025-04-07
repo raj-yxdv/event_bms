@@ -1,38 +1,52 @@
-<?php require_once(__DIR__ . '/../../db/db-config.php');
-// session_start();
+<?php
+// // Debugging: Show PHP errors (only during development)
+// ini_set('display_errors', 1);
+// ini_set('display_startup_errors', 1);
+// error_reporting(E_ALL);
+
+require_once(__DIR__ . '/../../db/db-config.php');
+
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+
+// Handle session data
 $errors = $_SESSION['errors'] ?? [];
 $old_data = $_SESSION['old_data'] ?? [];
 unset($_SESSION['errors'], $_SESSION['old_data']);
 
+// Fetch states
+try {
+    $stateQuery = "SELECT * FROM `states` ORDER BY `name` ASC";
+    $stateResult = $conn->query($stateQuery);
+    $states = $stateResult->fetch_all(MYSQLI_ASSOC);
+} catch (Exception $e) {
+    die("Error fetching states: " . $e->getMessage());
+}
 
-$state = "SELECT * FROM `states` ORDER BY `name` ASC";
-$state = $conn->query($state);
-$states = $state->fetch_all(MYSQLI_ASSOC);
-// print_r($states);
+// Fetch categories
+try {
+    $categoryQuery = "SELECT * FROM `categories`";
+    $categoryResult = $conn->query($categoryQuery);
+    $categories = $categoryResult->fetch_all(MYSQLI_ASSOC);
+} catch (Exception $e) {
+    die("Error fetching categories: " . $e->getMessage());
+}
 
-// $city = "SELECT * FROM `cities` ORDER BY `city` ASC";
-// $city = $conn->query($city);
-// $cities = $city->fetch_all(MYSQLI_ASSOC);
-    // print_r( $cities);
-;
-
-$category = "SELECT * FROM `categories`";
-$category = $conn->query($category);
-$categories = $category->fetch_all(MYSQLI_ASSOC);
-// print_r($categories) ;
-
-$subCategories = "SELECT 
-                    sc.id,
-                    sc.sub_category_name,
-                    sc.category_id
-                FROM sub_categories sc
-                WHERE sc.category_id = 3 
-                AND sc.is_deleted = 'N'";
-$subCategories = $conn->query($subCategories);
-$subCategories = $subCategories->fetch_all(MYSQLI_ASSOC);
-
-
+// Fetch subcategories (for category_id = 3)
+try {
+    $subCategoryQuery = "SELECT 
+                            sc.id,
+                            sc.sub_category_name,
+                            sc.category_id
+                         FROM sub_categories sc
+                         WHERE sc.category_id = 3 
+                         AND sc.is_deleted = 'N'";
+    $subCategoryResult = $conn->query($subCategoryQuery);
+    $subCategories = $subCategoryResult->fetch_all(MYSQLI_ASSOC);
+} catch (Exception $e) {
+    die("Error fetching subcategories: " . $e->getMessage());
+}
 ?>
+
 <form>
     <input type="hidden" name="todo" value="addmember">
 
@@ -87,7 +101,7 @@ $subCategories = $subCategories->fetch_all(MYSQLI_ASSOC);
     <div class="form-row">
         <div class="form-group col-md-4">
             <label for="mobile1">Mobile 1 <span style="color: red;">*</span></label>
-            <input type="text" class="form-control <?php echo isset($errors['mobile1']) ? 'is-invalid' : ''; ?>" name="mobile1" id="mobile1" placeholder="Enter Mobile 1" value="<?php echo htmlspecialchars($old_data['mobile1'] ?? ''); ?>">
+            <input type="text" class="form-control <?php echo isset($errors['mobile1']) ? 'is-invalid' : ''; ?>" name="mobile1" id="mobile1" placeholder="Enter Mobile 1" value="<?php echo htmlspecialchars($old_data['mobile1'] ?? ''); ?>" maxlength="10">
             <?php if (isset($errors['mobile1'])): ?>
                 <div class="invalid-feedback"><?php echo $errors['mobile1']; ?></div>
             <?php endif; ?>
@@ -95,7 +109,7 @@ $subCategories = $subCategories->fetch_all(MYSQLI_ASSOC);
 
         <div class="form-group col-md-4">
             <label for="mobile2">Mobile 2</label>
-            <input type="text" class="form-control" name="mobile2" id="mobile2" placeholder="Enter Mobile 2" value="<?php echo htmlspecialchars($old_data['mobile2'] ?? ''); ?>">
+            <input type="text" class="form-control" name="mobile2" id="mobile2" placeholder="Enter Mobile 2" value="<?php echo htmlspecialchars($old_data['mobile2'] ?? ''); ?>" maxlength="10">
         </div>
 
         <div class="form-group col-md-4">
@@ -195,7 +209,7 @@ $subCategories = $subCategories->fetch_all(MYSQLI_ASSOC);
             <?php endif; ?>
         </div>
     </div>
-    <div id="familyFieldsContainer" class="mt-3"></div>           
+    <div id="familyFieldsContainer" class="mt-3"></div>
     <div class="d-flex justify-content-end">
         <div class="form-group col-md-5">
             <label for="family_count">Family Members</label>

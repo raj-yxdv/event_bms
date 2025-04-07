@@ -298,7 +298,7 @@
             let $select = $('#eventSelect');
             $select.empty();
             const fragment = document.createDocumentFragment();
-            const defaultOption = $('<option value="">Select an Event</option>')[0];
+            const defaultOption = $('<option value="all">All Events</option>')[0];
             fragment.appendChild(defaultOption);
             events.forEach(event => {
                 let eventDate = new Date(event.start_date);

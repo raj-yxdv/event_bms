@@ -1,13 +1,14 @@
+<?php
+require_once __DIR__ . '/../../db/db-config.php';
+require_once __DIR__ . '/../../app/config/config.php';
+require_once __DIR__ . '/../../app/controller/auth/session_check.php';
+
+requireLogin();
+?>
+
 <head>
-  <?php
-  require_once(__DIR__ . '/../../db/db-config.php');
-  require_once(__DIR__ . '/../../app/config/config.php');
 
-  require_once(__DIR__ . '/../../app/controller/auth/session_check.php');
-  requireLogin();
-  ?>
-
-<!-- 
+  <!-- 
   <meta property="og:image" content="../../dist/assets/img/favicon-16x16.png">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
@@ -25,7 +26,7 @@
 
 
 
-  <link rel="icon" href="<?= IMG_URL?>/favicon-16x16.png" type="image/x-icon">
+  <link rel="icon" href="<?= IMG_URL ?>/favicon-16x16.png" type="image/x-icon">
 
   <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
   <title>Bhutra Event Management</title>
@@ -51,14 +52,14 @@
     integrity="sha256-9kPW/n5nn53j4WMRYAxe9c1rCY96Oogo/MKSVdKzPmI=" crossorigin="anonymous" />
   <!--end::Third Party Plugin(Bootstrap Icons)-->
   <!--begin::Required Plugin(AdminLTE)-->
-  <link rel="stylesheet" href="<?= CSS_URL?>/adminlte.css" />
+  <link rel="stylesheet" href="<?= CSS_URL ?>/adminlte.css" />
   <!--end::Required Plugin(AdminLTE)-->
   <!-- apexcharts -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/apexcharts@3.37.1/dist/apexcharts.css"
     integrity="sha256-4MX+61mt9NVvvuPjUWdUdyfZfxSB1/Rf9WtqRHgG5S0=" crossorigin="anonymous" />
   <!-- jsvectormap -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/jsvectormap@1.5.3/dist/css/jsvectormap.min.css"
-    integrity="sha256-+uGLJmmTKOqBr+2E6KDYs/NRsHxSkONXFHUL0fy2O/4=" crossorigin="anonymous" />
+  <!--<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/jsvectormap@1.5.3/dist/css/jsvectormap.min.css"-->
+  <!--  integrity="sha256-+uGLJmmTKOqBr+2E6KDYs/NRsHxSkONXFHUL0fy2O/4=" crossorigin="anonymous" />-->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css"
     crossorigin="anonymous">
   <link rel="stylesheet" href="https://cdn.datatables.net/2.2.2/css/dataTables.dataTables.min.css">
@@ -220,16 +221,16 @@
           <!--begin::User Menu Dropdown-->
           <li class="nav-item dropdown user-menu">
             <a href="#" class="nav-link dropdown-toggle" data-bs-toggle="dropdown">
-              <img src="<?= IMG_URL?>/admin.png" class="user-image rounded-circle shadow" alt="User Image" />
+              <img src="" class="user-image rounded-circle shadow profile-image" alt="User Image" />
               <span class="d-none d-md-inline"><?php echo "Welcome, " . ucfirst($_SESSION['username']); ?></span>
             </a>
             <ul class="dropdown-menu dropdown-menu-lg dropdown-menu-end">
               <!--begin::User Image-->
               <li class="user-header text-bg-primary">
-                <img src="<?= IMG_URL?>/admin.png" class="rounded-circle shadow" alt="User Image" />
+                <img src="" class="rounded-circle shadow profile-image" alt="User Image" />
                 <p>
                   <?php echo "Welcome, " . ucfirst($_SESSION['username']); ?>
-                  <small>Member since Nov. 2023</small>
+                  <!-- <small>Member since Nov. 2023</small> -->
                 </p>
               </li>
               <!--end::User Image-->
@@ -246,8 +247,8 @@
               <!--end::Menu Body-->
               <!--begin::Menu Footer-->
               <li class="user-footer">
-                <a href="profile.php" class="btn btn-default btn-flat">Profile</a>
-                <a href="<?= CONTROLLER_URL?>/auth/logout-controller.php" class="btn btn-default btn-flat float-end">Sign
+                <a class="btn btn-default btn-flat profile-btn" data-bs-toggle="modal"  data-bs-target="#profileModal">Profile</a>
+                <a href="<?= CONTROLLER_URL ?>/auth/logout-controller.php" class="btn btn-default btn-flat float-end">Sign
                   out</a>
               </li>
               <!--end::Menu Footer-->
@@ -259,6 +260,52 @@
       </div>
       <!--end::Container-->
     </nav>
+
+    <!-- profile model -->
+    <div class="modal fade" id="profileModal" tabindex="-1" aria-labelledby="profileModalLabel" aria-hidden="true">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="profileModalLabel">Profile</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <form id="profileForm">
+              <input type="hidden" name="userId" id="userId" value="<?= $_SESSION['user_id'] ?>">
+              <div class="mb-3">
+                <label for="username" class="form-label">Username</label>
+                <input type="text" class="form-control" name="username" id="username" aria-describedby="eventHelp" required>
+                <div class="invalid-feedback" id="nameError"></div>
+              </div>
+              <div class="mb-3">
+                <label for="email" class="form-label">Email</label>
+                <input type="email" class="form-control" name="email" id="email" aria-describedby="eventHelp" required>
+                <div class="invalid-feedback" id="emailError"></div>
+              </div>
+              <div class="mb-3">
+                <label for="password" class="form-label">Password</label>
+                <input type="password" class="form-control" name="password" id="password" aria-describedby="eventHelp" required>
+                <div class="invalid-feedback" id="passwordError"></div>
+              </div>
+              <div class="mb-3">
+                <label for="confirmPassword" class="form-label">Confirm Password</label>
+                <input type="password" class="form-control" name="confirmPassword" id="confirmPassword" aria-describedby="eventHelp" required>
+                <div class="invalid-feedback" id="confirmPasswordError"></div>
+              </div>
+              <div class="mb-3">
+                <label for="image" class="form-label">Upload Profile Image</label>
+                <input type="file" class="form-control" name="image" id="image" aria-describedby="eventHelp">
+              </div>
+              <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="submit" class="btn btn-primary">Update</button>
+              </div>
+            </form>
+          </div>
+
+        </div>
+      </div>
+    </div>
     <!--end::Header-->
     <!--begin::Sidebar-->
     <?php include 'layout/sidebar-mini.php' ?>

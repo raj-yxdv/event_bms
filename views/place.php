@@ -1,6 +1,3 @@
-<!doctype html>
-<html lang="en">
-<!--begin::Head-->
 <?php include 'layout/header.php'; ?>
 <?php
 if (isset($_SESSION['alert'])) {
@@ -116,7 +113,7 @@ if (isset($_SESSION['alert'])) {
         function loadPlaceTypes(selectedId = null) {
             return new Promise((resolve, reject) => {
                 $.ajax({
-                    url: "<?= CONTROLLER_URL?>/place/get-place-types.php",
+                    url: "<?= CONTROLLER_URL ?>/place/get-place-types.php",
                     type: 'GET',
                     dataType: 'json',
                     success: function(response) {
@@ -138,16 +135,51 @@ if (isset($_SESSION['alert'])) {
 
         let availableEventIds = new Set(); // Store event IDs globally
 
-        function loadEvents(selectedEventId) {
+        // function loadEvents(selectedEventId) {
+        //     return new Promise((resolve, reject) => {
+        //         $.ajax({
+        //             url: '<?= CONTROLLER_URL ?>/event/get-events.php',
+        //             type: 'POST',
+        //             dataType: 'json',
+        //             success: function(response) {
+        //                 if (response.data) {
+        //                     $('.selectEvent').empty().append('<option value="">Select an Event</option>');
+        //                     availableEventIds.clear(); // Reset stored event IDs
+
+        //                     var today = new Date();
+        //                     today.setHours(0, 0, 0, 0);
+
+        //                     response.data.forEach(function(event) {
+        //                         var eventDate = new Date(event.start_date);
+        //                         if (!isNaN(eventDate) && eventDate >= today) {
+        //                             availableEventIds.add(event.id); // Store valid event IDs
+        //                             const selected = (event.id == selectedEventId) ? 'selected' : '';
+        //                             $('.selectEvent').append(`<option value="${event.id}" ${selected}>${event.event_name}</option>`);
+        //                         }
+        //                     });
+
+        //                     resolve();
+        //                 } else {
+        //                     reject("No event data found");
+        //                 }
+        //             },
+        //             error: function(xhr, status, error) {
+        //                 console.log("Error fetching events:", error);
+        //                 reject(error);
+        //             }
+        //         });
+        //     });
+        // }
+        function loadEvents(selectedEventId = null) {
             return new Promise((resolve, reject) => {
                 $.ajax({
-                    url: '<?= CONTROLLER_URL?>/event/get-events.php',
+                    url: '<?= CONTROLLER_URL ?>/event/get-events.php',
                     type: 'POST',
                     dataType: 'json',
                     success: function(response) {
                         if (response.data) {
-                            $('.selectEvent').empty().append('<option value="">Select an Event</option>');
-                            availableEventIds.clear(); // Reset stored event IDs
+                            $('.selectEvent').empty();
+                            $('.selectEvent').append('<option value="">Select an Event</option>');
 
                             var today = new Date();
                             today.setHours(0, 0, 0, 0);
@@ -155,13 +187,11 @@ if (isset($_SESSION['alert'])) {
                             response.data.forEach(function(event) {
                                 var eventDate = new Date(event.start_date);
                                 if (!isNaN(eventDate) && eventDate >= today) {
-                                    availableEventIds.add(event.id); // Store valid event IDs
-                                    const selected = (event.id == selectedEventId) ? 'selected' : '';
-                                    $('.selectEvent').append(`<option value="${event.id}" ${selected}>${event.event_name}</option>`);
+                                    var selected = (event.id == selectedEventId) ? 'selected' : '';
+                                    $('.selectEvent').append('<option value="' + event.id + '" ' + selected + '>' + event.event_name + '</option>');
                                 }
                             });
-
-                            resolve();
+                            resolve(response);
                         } else {
                             reject("No event data found");
                         }
@@ -180,7 +210,7 @@ if (isset($_SESSION['alert'])) {
         // Initialize DataTable
         let placeTable = $('#placeTable').DataTable({
             ajax: {
-                url: '<?= CONTROLLER_URL?>/place/get-places.php',
+                url: '<?= CONTROLLER_URL ?>/place/get-places.php',
                 type: "GET",
                 dataType: "json",
                 error: function(xhr, status, error) {
@@ -202,37 +232,44 @@ if (isset($_SESSION['alert'])) {
                     data: 'place_contact'
                 },
                 {
-                    data: null
+                    data: "event_name"
                 },
                 {
                     data: null,
                     render: function(data, type, row) {
                         let editButton = "";
-                        let eventDate = new Date(row.event_start_date); // Assuming your event start date is available in 'event_start_date'
+                        // Debug logging
+                        console.log('Raw start_date:', row.event_start_date);
+                        let eventDate = new Date(row.event_start_date);
                         let today = new Date();
                         today.setHours(0, 0, 0, 0);
 
+                        console.log('Parsed eventDate:', eventDate);
+                        console.log('Today:', today);
+                        console.log('eventDate >= today:', eventDate >= today);
+                        console.log('isNaN(eventDate):', isNaN(eventDate));
+
                         if (!isNaN(eventDate) && eventDate >= today) {
-                            // Show the edit button only if the event date is in the future or today
                             editButton = `
-                        <button class="btn btn-warning btn-sm edit-btn" 
-                                data-id="${data.id}" 
-                                data-place-name="${row.place_name}" 
-                                data-place-type-id="${row.place_type_id}"
-                                data-place-contact="${row.place_contact}"
-                                data-event-id="${row.event_id}">
-                                <i class="fa fa-edit"></i>
-                        </button>`;
+                <button class="btn btn-warning btn-sm edit-btn" 
+                        data-id="${data.id}" 
+                        data-place-name="${row.place_name}" 
+                        data-place-type-id="${row.place_type_id}"
+                        data-place-contact="${row.place_contact}"
+                        data-event-id="${row.event_id}">
+                        <i class="fa fa-edit"></i>
+                </button>`;
                         }
 
                         return `
-                    ${editButton}
-                    <button class="btn btn-danger btn-sm delete-btn" data-id="${row.id}">
-                        <i class="fa fa-trash"></i>
-                    </button>
-                `;
+            ${editButton}
+            <button class="btn btn-danger btn-sm delete-btn" data-id="${row.id}">
+                <i class="fa fa-trash"></i>
+            </button>
+        `;
                     }
                 }
+
             ],
             responsive: true,
             language: {
@@ -247,26 +284,24 @@ if (isset($_SESSION['alert'])) {
             const placeTypeId = $(this).data('place-type-id');
             const placeContact = $(this).data('place-contact');
             const event_id = $(this).data('event-id');
-            console.log('event_id', event_id);
 
             $('#placeId').val(id);
             $('#eventPlace').val(placeName);
             $('#placeContact').val(placeContact);
             $('#placeModalLabel').text('Update Place');
 
-            // First, load events and select the correct one
-            loadEvents(event_id).then(() => {
-                $('#selectEvent').val(event_id); // Ensure the correct event is selected
-
-                // Now, load place types and show the modal
-                return loadPlaceTypes(placeTypeId);
-            }).then(() => {
-                $('#addPlaceButton').hide();
-                $('#updatePlaceButton').show();
-                $('#placeModal').modal('show');
-            }).catch(error => console.error('Error:', error));
+            loadEvents(event_id)
+                .then(() => {
+                    $('#selectEvent').val(event_id); // Set the selected event
+                    return loadPlaceTypes(placeTypeId);
+                })
+                .then(() => {
+                    $('#addPlaceButton').hide();
+                    $('#updatePlaceButton').show();
+                    $('#placeModal').modal('show');
+                })
+                .catch(error => console.error('Error:', error));
         });
-
 
         // Add Place Button Click Handler
         $('.btn-primary[data-bs-toggle="modal"]').click(function() {
@@ -325,8 +360,8 @@ if (isset($_SESSION['alert'])) {
 
             const formData = $(this).serialize();
             const url = $('#placeId').val() ?
-                '<?= CONTROLLER_URL?>/place/update-place.php' :
-                '<?= CONTROLLER_URL?>/place/add-place.php';
+                '<?= CONTROLLER_URL ?>/place/update-place.php' :
+                '<?= CONTROLLER_URL ?>/place/add-place.php';
 
             console.log('Submitting to:', url, 'Data:', formData); // Debug
 
@@ -383,7 +418,7 @@ if (isset($_SESSION['alert'])) {
             }).then((result) => {
                 if (result.isConfirmed) {
                     $.ajax({
-                        url: '<?= CONTROLLER_URL?>/place/delete-place.php',
+                        url: '<?= CONTROLLER_URL ?>/place/delete-place.php',
                         type: 'POST',
                         data: {
                             id: id

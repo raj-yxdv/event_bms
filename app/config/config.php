@@ -1,7 +1,7 @@
 <?php
 
 // Correct the app path definition by using the base '/' path
-$appPath = 'http://localhost/admin/' ; 
+$appPath ='http://localhost/admin/' ; 
 // print_r($appPath);
 // Define the base URL for web access
 define('APP_URL', $appPath);

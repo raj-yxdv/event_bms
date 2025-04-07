@@ -8,8 +8,6 @@ if (isset($_SESSION['alert'])) {
 ?>
 
 <main class="app-main">
-    <?php print_r($_SESSION);
-    ?>
     <div class="app-content-header">
         <div class="container-fluid">
             <div class="row">
@@ -461,7 +459,7 @@ if (isset($_SESSION['alert'])) {
                             </div>
                             <div class="col-md-5">
                                 <input type="tel" class="form-control" name="family_members[${index + 1}][mobile]" 
-                                    placeholder="Member Mobile Number" value="${fm.family_member_mobile_no || ''}" required>
+                                    placeholder="Member Mobile Number" value="${fm.family_member_mobile_no || ''}" required maxlength="10">
                             </div>
                             <div class="col-md-2">
                                 <button type="button" class="btn btn-danger btn-sm remove-member" data-id="member_${index + 1}">×</button>

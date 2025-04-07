@@ -1,25 +1,32 @@
 <?php
+// Start session
 session_start();
+require_once(__DIR__ . '/../../config/config.php');
 
-// Optional: Add session timeout (e.g., 30 minutes)
-$timeout = 1800; // 30 minutes in seconds
+// Debug: Log session data on every page load
+error_log("Session on page load: " . print_r($_SESSION, true));
+
+// Session timeout (30 minutes)
+$timeout = 1800;
 if (isset($_SESSION['last_activity']) && (time() - $_SESSION['last_activity'] > $timeout)) {
     session_unset();
     session_destroy();
-    header("Location: ../views/login.php");
+    header("Location: ".PAGE_URL."/login.php");
     exit;
 }
 
-// Update last activity time
+// Update last activity
 $_SESSION['last_activity'] = time();
 
 function isLoggedIn() {
-    return isset($_SESSION['user_id']);
+    return isset($_SESSION['user_id']) && !empty($_SESSION['user_id']);
 }
 
 function requireLogin() {
     if (!isLoggedIn()) {
-        header("Location: ../views/login.php");
+        error_log("Redirecting to login: user_id not set");
+        header("Location: ".PAGE_URL."/login.php");
         exit;
     }
 }
+?>

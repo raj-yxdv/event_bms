@@ -18032,4 +18032,9 @@ html.maximized-card {
   /* Ensures it fits within parent */
 }
 
+.black-border-checkbox {
+  border: 2px solid black; /* Adds a black border */
+  border-radius: 3px; /* Optional: Adds rounded corners to the checkbox */
+}
+
 /*# sourceMappingURL=adminlte.css.map */

@@ -17,12 +17,9 @@ LEFT JOIN place_types ON places.place_type_id = place_types.id
 LEFT JOIN events ON places.event_id = events.id
 WHERE places.is_deleted = 'N';
 ";
-
 $result = $conn->query($sql);
-
 if ($result) {
     $data = $result->fetch_all(MYSQLI_ASSOC);
-
     // Prepare the response
     $response = [
         "data" => $data  // The actual data

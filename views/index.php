@@ -1,10 +1,8 @@
-<!doctype html>
-<html lang="en">
-<!--begin::Head-->
-<?php 
-include 'layout/header.php'; 
+<?php
+include 'layout/header.php';
 require_once(__DIR__ . '/../app/controller/dashboard/counts.php');
  ?>
+
 <main class="app-main">
   <!--begin::App Content Header-->
   <div class="app-content-header">
@@ -95,7 +93,7 @@ require_once(__DIR__ . '/../app/controller/dashboard/counts.php');
               <h3><?php echo $total_count;?></h3>
               <p>Members</p>
             </div>
-            
+
             <!-- <a
               href="#"
               class="small-box-footer link-dark link-underline-opacity-0 link-underline-opacity-50-hover">
@@ -112,8 +110,8 @@ require_once(__DIR__ . '/../app/controller/dashboard/counts.php');
               <h3><?= $upcoming_event_count?></h3>
               <p>Upcoming Events</p>
             </div>
-            
-            
+
+
           </div>
           <!--end::Small Box Widget 4-->
         </div>

@@ -1,4 +1,5 @@
-<!doctype html>
+<?php session_start(); 
+?>
 <html lang="en">
 <!--begin::Head-->
 
@@ -8,7 +9,6 @@
   require_once(__DIR__ . '/../app/config/config.php');
   
   ?>
-  <?php session_start(); ?>
 
   <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
   <title>Event Manger Login</title>
@@ -180,22 +180,29 @@
         var formData = $(this).serialize(); // Serialize form data
 
         $.ajax({
-          url: "<?= CONTROLLER_URL?>/auth/login-controller.php", // PHP script to handle login
+          url: "<?= CONTROLLER_URL ?>/auth/login-controller.php", // PHP script to handle login
           type: "POST",
           data: formData,
           dataType: "json",
           success: function(response) {
+            console.log(response);
+
             if (response.status === "success") {
+              // Show success message
               Swal.fire({
                 icon: "success",
-                title: "Login Successful!",
+                title: "Login Success!",
                 text: response.message,
                 timer: 2000,
                 showConfirmButton: false,
-              }).then(() => {
-                window.location.href = "index.php";
+              }).then(function() {
+                // Redirect after success message closes
+                if (response.redirect) {
+                  window.location.href = response.redirect; // Redirect to the URL from the response
+                }
               });
             } else {
+              // Show error message
               Swal.fire({
                 icon: "error",
                 title: "Login Failed!",
