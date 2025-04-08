@@ -78,7 +78,9 @@
                 </select>
             </div>
             <div class="col-md-3">
-                <div class="gift-checkboxes" id="giftCheckboxes"></div>
+                <select id="giftFilter" class="form-select">
+                    <option value="">Gift</option>
+                </select>
             </div>
         </div>
         <div class="row col-md-12">
@@ -129,11 +131,20 @@
 </main>
 
 <?php include 'layout/footer.php'; ?>
-<script>
+  <script>
     $(document).ready(function() {
         let reportsTable;
         let invitedMembers = new Set();
         let invitedFamilyMembers = new Set();
+
+        // Initialize Select2 for giftFilter
+        $('#giftFilter').select2({
+            theme: 'bootstrap-5',
+            placeholder: 'Select Gift(s)',
+            multiple: true,
+            // allowClear: true,
+            width: '100%'
+        });
 
         function initializeDataTable() {
             reportsTable = $('#reportsTable').DataTable({
@@ -171,14 +182,11 @@
                 ],
                 "rowCallback": function(row, data, index) {
                     $('td:eq(0)', row).html(index + 1);
-
                     const giftNames = data.gift_names ? data.gift_names.split(',').map(name => name.trim()).join(', ') : 'No gifts';
                     $('td:eq(7)', row).html(giftNames);
-
                     const detailsHtml = formatDetails(data);
                     const childRow = $(detailsHtml);
                     $(row).after(childRow);
-
                     const api = new $.fn.dataTable.Api(reportsTable);
                     api.row(row).child(childRow).show();
                 }
@@ -226,7 +234,6 @@
                     let selectedEventPlace = $('#eventPlaceFilter').val();
                     let rowData = reportsTable.row(dataIndex).data();
                     let places = rowData.event_place ? rowData.event_place.split(',').map(p => p.trim()) : [];
-                    console.log(`Selected: ${selectedEventPlace}, Row Places: ${places}`);
                     if (!selectedEventPlace || selectedEventPlace === '') {
                         return true;
                     }
@@ -247,19 +254,18 @@
                 }
             );
 
-            // Gift Filter (Checkbox-based)
+            // Gift Filter (Updated for Multi-Select)
             $.fn.dataTable.ext.search.push(
                 function(settings, data, dataIndex) {
-                    let selectedGifts = $('input[name="giftCheckbox"]:checked').map(function() {
-                        return $(this).val();
-                    }).get();
+                    let selectedGifts = $('#giftFilter').val() || [];
                     let rowData = reportsTable.row(dataIndex).data();
                     let gifts = rowData.gift_names ? rowData.gift_names.split(',').map(g => g.trim()) : [];
 
-                    if (selectedGifts.length === 0) {
-                        return true; // No gifts selected, show all rows
+                    if (!selectedGifts.length) {
+                        return true; // No filter applied, show all rows
                     }
 
+                    // Check if any selected gift is in the row's gift list
                     return selectedGifts.some(gift => gifts.includes(gift));
                 }
             );
@@ -469,9 +475,9 @@
                         initializeDataTable();
                         $('#reportsTable').show();
                         reportsTable.clear().rows.add(response.data).draw();
-                        populatePlaceFilter(response.data); // Populate place filter after loading data
-                        populateEventPlaceFilter(response.data); // Populate event place filter after loading data
-                        populateGiftCheckboxes(response.data); // Populate gift checkboxes after loading data
+                        populatePlaceFilter(response.data);
+                        populateEventPlaceFilter(response.data);
+                        populateGiftFilter(response.data);
                     }
                 },
                 error: function(xhr, status, error) {
@@ -526,20 +532,14 @@
             let $select = $('#placeFilter');
             $select.empty();
             $select.append('<option value="">Stay</option>');
-
-            // Create a set to store unique place names
             let uniquePlaces = new Set();
-
-            // Collect unique place names
             data.forEach(row => {
                 if (row.place_names) {
                     row.place_names.split(',').forEach(place => {
-                        uniquePlaces.add(place.trim()); // Add trimmed places to the set
+                        uniquePlaces.add(place.trim());
                     });
                 }
             });
-
-            // Populate dropdown
             uniquePlaces.forEach(place => {
                 $select.append(`<option value="${place}">${place}</option>`);
             });
@@ -562,34 +562,21 @@
             });
         }
 
-        function populateGiftCheckboxes(data) {
-            let $container = $('#giftCheckboxes');
-            $container.empty();
-
-            // Collect unique gift names
+        function populateGiftFilter(data) {
+            let $select = $('#giftFilter');
+            $select.empty(); // Clear existing options
             let uniqueGifts = new Set();
             data.forEach(row => {
-                if (row.gift_names && row.gift_names !== 'No gifts') {
+                if (row.gift_names) {
                     row.gift_names.split(',').forEach(gift => {
                         uniqueGifts.add(gift.trim());
                     });
                 }
             });
-
-            // Populate checkboxes
             uniqueGifts.forEach(gift => {
-                $container.append(`
-                    <div >
-                        <input type="checkbox" name="giftCheckbox" value="${gift}" id="gift_${gift}">
-                        <label for="gift_${gift}">${gift}</label>
-                    </div>
-                `);
+                $select.append(`<option value="${gift}">${gift}</option>`);
             });
-
-            // Add change event to checkboxes
-            $('input[name="giftCheckbox"]').on('change', function() {
-                reportsTable.draw();
-            });
+            $select.trigger('change'); // Trigger change to update Select2
         }
 
         $('#eventSelect').on('change', function() {
@@ -622,6 +609,10 @@
 
         $('#eventPlaceFilter').on('change', function() {
             reportsTable.draw();
+        });
+
+        $('#giftFilter').on('change', function() {
+            reportsTable.draw(); // Simply redraw the table; the custom filter handles the logic
         });
 
         loadEvents();
