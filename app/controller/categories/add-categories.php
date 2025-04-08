@@ -23,18 +23,44 @@ if (empty($categoriesName)) {
 
 // If no validation errors
 if (empty($response['errors'])) {
-    // Use 'N' as a string literal by enclosing it in quotes
-    $stmt = $conn->prepare("INSERT INTO categories (category_name, is_deleted) VALUES (?, 'N')");
+    // Check if category already exists and is not deleted
+    $stmt = $conn->prepare("SELECT is_deleted FROM categories WHERE category_name = ?");
     $stmt->bind_param("s", $categoriesName);
-
-    if ($stmt->execute()) {
-        $response['success'] = true;
-        $response['message'] = "Category added successfully!";
-    } else {
-        $response['errors']['general'] = "Database error: " . $conn->error;
-    }
-
+    $stmt->execute();
+    $stmt->bind_result($isDeleted);
+    $stmt->fetch();
     $stmt->close();
+
+    if ($isDeleted === 'N') {
+        // Category already exists and is not deleted
+        $response['errors']['categoriesName'] = 'Category already exists';
+    } elseif ($isDeleted === 'Y') {
+        // Category exists but is deleted, undelete it
+        $stmt = $conn->prepare("UPDATE categories SET is_deleted = 'N' WHERE category_name = ?");
+        $stmt->bind_param("s", $categoriesName);
+
+        if ($stmt->execute()) {
+            $response['success'] = true;
+            $response['message'] = "Category Created successfully!";
+        } else {
+            $response['errors']['general'] = "Database error: " . $conn->error;
+        }
+
+        $stmt->close();
+    } else {
+        // Category does not exist, so insert a new one
+        $stmt = $conn->prepare("INSERT INTO categories (category_name, is_deleted) VALUES (?, 'N')");
+        $stmt->bind_param("s", $categoriesName);
+
+        if ($stmt->execute()) {
+            $response['success'] = true;
+            $response['message'] = "Category added successfully!";
+        } else {
+            $response['errors']['general'] = "Database error: " . $conn->error;
+        }
+
+        $stmt->close();
+    }
 }
 
 echo json_encode($response);

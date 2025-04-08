@@ -59,11 +59,12 @@
 
 <script>
     $(document).ready(function() {
-        let giftTable = $('#giftTable').DataTable({
+            let giftTable = $('#giftTable').DataTable({
             "ajax": {
                 url: '<?= CONTROLLER_URL?>/gift/get-gifts.php',
                 type: 'GET',
                 dataType: 'json',
+
                 success: function(response) {
                     // console.log("AJAX Response:", response);
                     if (response.data && response.data.length) {
