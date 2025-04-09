@@ -64,6 +64,7 @@ requireLogin();
     crossorigin="anonymous">
   <link rel="stylesheet" href="https://cdn.datatables.net/2.2.2/css/dataTables.dataTables.min.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+  <link rel="stylesheet" href="https://cdn.datatables.net/buttons/3.0.2/css/buttons.dataTables.min.css">
 
   <link rel="stylesheet" href="<?= CSS_URL ?>/select2.min.css" />
 <link rel="stylesheet" href="<?= CSS_URL ?>/select2-bootstrap-5-theme.min.css" />

@@ -82,7 +82,11 @@
                     <option value="">Gift</option>
                 </select>
             </div>
+            <div class="col-md-3 d-flex justify-content-end">
+                <button class="btn btn-primary" id="downloadPDF"><i class="fa fa-download"></i></button>
+            </div>
         </div>
+
         <div class="row col-md-12">
             <div class="col-md-2">
                 <select id="categoryFilter" class="form-select">
@@ -142,13 +146,313 @@
             theme: 'bootstrap-5',
             placeholder: 'Select Gift(s)',
             multiple: true,
-            // allowClear: true,
             width: '100%'
         });
 
         function initializeDataTable() {
             reportsTable = $('#reportsTable').DataTable({
                 "destroy": true,
+                "lengthMenu": [100, 250, 500, 1000],
+                "dom": 'frtip',
+                buttons: [{
+                    extend: 'pdfHtml5',
+                    text: 'Download PDF',
+                    title: 'Event Report',
+                    orientation: 'landscape',
+                    pageSize: 'A4',
+                    exportOptions: {
+                        columns: ':visible'
+                    },
+                    customize: function(doc) {
+                        doc.styles.tableHeader.fillColor = '#d3d3d3'; // Darker grey for header
+                        doc.defaultStyle.fontSize = 12;
+                        doc.styles.tableHeader.fontSize = 10;
+                        doc.pageMargins = [20, 30, 20, 30];
+
+                        const tableBody = [];
+
+                        // Helper function to format transport details
+                        function formatTransportDetails(row, type) {
+                            const mode = row[`${type}_transport_mode`];
+                            let details = [];
+
+                            let dateField = row[`${type}_date`] || "";
+                            if (mode === "air") {
+                                dateField = row[`${type}_air_date`] || dateField;
+                            } else if (mode === "train") {
+                                dateField = row[`${type}_train_date`] || dateField;
+                            } else if (mode === "road") {
+                                if (row[`${type}_road_type`] === "bus") {
+                                    dateField = row[`${type}_bus_date`] || dateField;
+                                }
+                            }
+
+                            let dateDisplay = dateField && dateField !== "0000-00-00" ? dateField : "N/A";
+
+                            switch (mode) {
+                                case 'air':
+                                    details = [
+                                        `Air`,
+                                        `Flight No: ${row[`${type}_flight_no`] || '-'}`,
+                                        `Flight Name: ${row[`${type}_flight_name`] || '-'}`,
+                                        `Airport: ${row[`${type}_airport`] || '-'}`,
+                                        `Terminal: ${row[`${type}_terminal`] || '-'}`,
+                                        `Date: ${dateDisplay}`,
+                                        `Time: ${row[`${type}_air_to${type === 'arrival' ? 'a' : 'd'}`] || '-'}`
+                                    ];
+                                    break;
+                                case 'train':
+                                    details = [
+                                        `Train`,
+                                        `Train No: ${row[`${type}_train_no`] || '-'}`,
+                                        `Train Name: ${row[`${type}_train_name`] || '-'}`,
+                                        `Station: ${row[`${type}_station`] || '-'}`,
+                                        `Date: ${dateDisplay}`,
+                                        `Time: ${row[`${type}_train_to${type === 'arrival' ? 'a' : 'd'}`] || '-'}`
+                                    ];
+                                    break;
+                                case 'road':
+                                    if (row[`${type}_road_type`] === 'bus') {
+                                        details = [
+                                            `Bus`,
+                                            `Bus No: ${row[`${type}_bus_no`] || '-'}`,
+                                            `Bus Name: ${row[`${type}_bus_name`] || '-'}`,
+                                            `Bus Stop: ${row[`${type}_bus_stop`] || '-'}`,
+                                            `Date: ${dateDisplay}`,
+                                            `Time: ${row[`${type}_bus_to${type === 'arrival' ? 'a' : 'd'}`] || '-'}`
+                                        ];
+                                    } else {
+                                        details = [
+                                            `Self`,
+                                            `Date: ${dateDisplay}`,
+                                            `Time: ${row[`${type}_to${type === 'arrival' ? 'a' : 'd'}`] || '-'}`
+                                        ];
+                                    }
+                                    break;
+                                default:
+                                    details = ['N/A'];
+                            }
+                            return details.map(item => ({
+                                text: item
+                            }));
+                        }
+
+                        // Helper function to format stay list
+                        function formatStayList(stays) {
+                            if (!Array.isArray(stays)) {
+                                stays = [];
+                            }
+
+                            if (stays.length === 0) {
+                                return [{
+                                    ul: [{
+                                        text: '-'
+                                    }]
+                                }];
+                            }
+
+                            return stays.map((stay, index) => {
+                                const stayItems = [
+                                    `Place: ${stay.place_name || stay.place || '-'}`,
+                                    `Room No: ${stay.room_no || stay.room || '-'}`,
+                                    `Address: ${stay.address || '-'}`,
+                                    `Check-in: ${stay.check_in_date || stay.check_in || '-'}`,
+                                    `Check-out: ${stay.check_out_date || stay.check_out || '-'}`,
+                                    `Contact: ${stay.contact || '-'}`
+                                ];
+
+                                if (stays.length > 1) {
+                                    return {
+                                        margin: [0, 0, 0, 6],
+                                        stack: [{
+                                                text: `Stay ${index + 1}:`,
+                                                bold: true
+                                            },
+                                            {
+                                                ul: stayItems.map(item => ({
+                                                    text: item
+                                                }))
+                                            }
+                                        ]
+                                    };
+                                } else {
+                                    return {
+                                        margin: [0, 0, 0, 6],
+                                        ul: stayItems.map(item => ({
+                                            text: item
+                                        }))
+                                    };
+                                }
+                            });
+                        }
+
+                        // Table headers with darker grey background
+                        tableBody.push([{
+                                text: '#',
+                                style: 'tableHeader',
+                                fillColor: '#d3d3d3' // Darker grey for header
+                            },
+                            {
+                                text: 'Family Name',
+                                style: 'tableHeader',
+                                fillColor: '#d3d3d3'
+                            },
+                            {
+                                text: 'Member Name',
+                                style: 'tableHeader',
+                                fillColor: '#d3d3d3'
+                            },
+                            {
+                                text: 'Mobile No',
+                                style: 'tableHeader',
+                                fillColor: '#d3d3d3'
+                            },
+                            {
+                                text: 'Category',
+                                style: 'tableHeader',
+                                fillColor: '#d3d3d3'
+                            },
+                            {
+                                text: 'Subcategory',
+                                style: 'tableHeader',
+                                fillColor: '#d3d3d3'
+                            },
+                            {
+                                text: 'Tiffin',
+                                style: 'tableHeader',
+                                fillColor: '#d3d3d3'
+                            },
+                            {
+                                text: 'Gift',
+                                style: 'tableHeader',
+                                fillColor: '#d3d3d3'
+                            }
+                        ]);
+
+                        // Process each row
+                        reportsTable.rows({
+                            search: 'applied'
+                        }).data().each(function(row, i) {
+                            // Process stay data from separate fields
+                            let stayArray = [];
+                            if (row.place_names) {
+                                const placeNames = row.place_names.split(',');
+                                const placeAddresses = (row.place_address || '').split(',');
+                                const placeRooms = (row.place_room_no || '').split(',');
+                                const checkIns = (row.check_in_date || '').split(',');
+                                const checkOuts = (row.check_out_date || '').split(',');
+                                const placeContacts = (row.place_contacts || '').split(',');
+
+                                stayArray = placeNames.map((place, index) => ({
+                                    place_name: place.trim(),
+                                    address: (placeAddresses[index] || '').trim(),
+                                    room_no: (placeRooms[index] || '').trim(),
+                                    check_in_date: (checkIns[index] || '').trim(),
+                                    check_out_date: (checkOuts[index] || '').trim(),
+                                    contact: (placeContacts[index] || '').trim()
+                                }));
+                            }
+
+                            // Main row data with slightly darker grey background
+                            tableBody.push([{
+                                    text: i + 1,
+                                    fillColor: '#e0e0e0'
+                                },
+                                {
+                                    text: row.last_name || '',
+                                    fillColor: '#e0e0e0'
+                                },
+                                {
+                                    text: row.family_member_name || '',
+                                    fillColor: '#e0e0e0'
+                                },
+                                {
+                                    text: row.family_member_mobile_no || '',
+                                    fillColor: '#e0e0e0'
+                                },
+                                {
+                                    text: row.category || '',
+                                    fillColor: '#e0e0e0'
+                                },
+                                {
+                                    text: row.sub_cat_name || '',
+                                    fillColor: '#e0e0e0'
+                                },
+                                {
+                                    text: row.tiffin || '',
+                                    fillColor: '#e0e0e0'
+                                },
+                                {
+                                    text: row.gift_names || '',
+                                    fillColor: '#e0e0e0'
+                                }
+                            ]);
+
+                            // Inner row with Arrival, Stay, Departure (no background change)
+                            const innerRow = [{
+                                colSpan: 8,
+                                margin: [0, 5],
+                                table: {
+                                    widths: ['33%', '34%', '33%'],
+                                    body: [
+                                        [{
+                                                text: 'Arrival',
+                                                bold: true
+                                            },
+                                            {
+                                                text: 'Stay',
+                                                bold: true
+                                            },
+                                            {
+                                                text: 'Departure',
+                                                bold: true
+                                            }
+                                        ],
+                                        [{
+                                                ul: formatTransportDetails(row, 'arrival')
+                                            },
+                                            {
+                                                stack: formatStayList(stayArray)
+                                            },
+                                            {
+                                                ul: formatTransportDetails(row, 'departure')
+                                            }
+                                        ]
+                                    ]
+                                },
+                                layout: {
+                                    hLineWidth: () => 0.5,
+                                    vLineWidth: () => 0.5,
+                                    paddingTop: () => 4,
+                                    paddingBottom: () => 4,
+                                    paddingLeft: () => 6,
+                                    paddingRight: () => 6
+                                }
+                            }];
+                            tableBody.push(innerRow);
+                        });
+
+                        // Set the table body
+                        doc.content[1].table.body = tableBody;
+
+                        // Define column widths to span full page (adjusted for A3 landscape)
+                        doc.content[1].table.widths = ['5%', '15%', '15%', '15%', '10%', '15%', '10%', '15%']; // Sum to 100%
+
+                        // Ensure the table uses full width
+                        doc.content[1].width = '90%'; // Force table to use full page width
+
+                        // Outer layout
+                        doc.content[1].layout = {
+                            hLineWidth: () => 0.5,
+                            vLineWidth: () => 0.5,
+                            paddingLeft: () => 4,
+                            paddingRight: () => 4,
+                            paddingTop: () => 3,
+                            paddingBottom: () => 3
+                        };
+                    }
+                }],
+
                 "columns": [{
                         data: null,
                         width: "20px"
@@ -189,89 +493,192 @@
                     $(row).after(childRow);
                     const api = new $.fn.dataTable.Api(reportsTable);
                     api.row(row).child(childRow).show();
+                },
+                "initComplete": function() {
+                    console.log('DataTable initialized successfully');
                 }
             });
 
-            // Category Filter
+            // Filters
             $.fn.dataTable.ext.search.push(
                 function(settings, data, dataIndex) {
                     let selectedCategory = $('#categoryFilter').val();
                     let category = data[4];
-                    if (!selectedCategory || selectedCategory === '') {
-                        return true;
-                    }
-                    return category === selectedCategory;
-                }
-            );
-
-            // Subcategory Filter
-            $.fn.dataTable.ext.search.push(
+                    return (!selectedCategory || selectedCategory === '') ? true : category === selectedCategory;
+                },
                 function(settings, data, dataIndex) {
                     let selectedSubCategory = $('#subCategoryFilter').val();
                     let subCategory = data[5];
-                    if (!selectedSubCategory || selectedSubCategory === '') {
-                        return true;
-                    }
-                    return subCategory === selectedSubCategory;
-                }
-            );
-
-            // Tiffin Filter
-            $.fn.dataTable.ext.search.push(
+                    return (!selectedSubCategory || selectedSubCategory === '') ? true : subCategory === selectedSubCategory;
+                },
                 function(settings, data, dataIndex) {
                     let selectedTiffin = $('#tiffinFilter').val();
                     let tiffin = data[6];
-                    if (!selectedTiffin || selectedTiffin === '') {
-                        return true;
-                    }
-                    return tiffin === selectedTiffin;
-                }
-            );
-
-            // Event Place Filter
-            $.fn.dataTable.ext.search.push(
+                    return (!selectedTiffin || selectedTiffin === '') ? true : tiffin === selectedTiffin;
+                },
                 function(settings, data, dataIndex) {
                     let selectedEventPlace = $('#eventPlaceFilter').val();
                     let rowData = reportsTable.row(dataIndex).data();
                     let places = rowData.event_place ? rowData.event_place.split(',').map(p => p.trim()) : [];
-                    if (!selectedEventPlace || selectedEventPlace === '') {
-                        return true;
-                    }
-                    return places.includes(selectedEventPlace);
-                }
-            );
-
-            // Place Filter
-            $.fn.dataTable.ext.search.push(
+                    return (!selectedEventPlace || selectedEventPlace === '') ? true : places.includes(selectedEventPlace);
+                },
                 function(settings, data, dataIndex) {
                     let selectedPlace = $('#placeFilter').val();
                     let rowData = reportsTable.row(dataIndex).data();
                     let places = rowData.place_names ? rowData.place_names.split(',').map(p => p.trim()) : [];
-                    if (!selectedPlace || selectedPlace === '') {
-                        return true;
-                    }
-                    return places.includes(selectedPlace);
-                }
-            );
-
-            // Gift Filter (Updated for Multi-Select)
-            $.fn.dataTable.ext.search.push(
+                    return (!selectedPlace || selectedPlace === '') ? true : places.includes(selectedPlace);
+                },
                 function(settings, data, dataIndex) {
                     let selectedGifts = $('#giftFilter').val() || [];
                     let rowData = reportsTable.row(dataIndex).data();
                     let gifts = rowData.gift_names ? rowData.gift_names.split(',').map(g => g.trim()) : [];
-
-                    if (!selectedGifts.length) {
-                        return true; // No filter applied, show all rows
-                    }
-
-                    // Check if ALL selected gifts are present in the row's gift list
-                    return selectedGifts.every(gift => gifts.includes(gift));
+                    return selectedGifts.length === 0 ? true : selectedGifts.every(gift => gifts.includes(gift));
                 }
             );
-
         }
 
+
+        // Format Arrival details as plain text for PDF
+        function formatArrivalDetailsText(data) {
+            const mode = data.arrival_transport_mode;
+            let details = '';
+
+            let dateField = data.arrival_date || "";
+            if (mode === "air") {
+                dateField = data.arrival_air_date || dateField;
+            } else if (mode === "train") {
+                dateField = data.arrival_train_date || dateField;
+            } else if (mode === "road") {
+                if (data.arrival_road_type === "bus") {
+                    dateField = data.arrival_bus_date || dateField;
+                }
+            }
+
+            let dateDisplay = dateField && dateField !== "0000-00-00" ? dateField : "N/A";
+
+            switch (mode) {
+                case 'train':
+                    details = `Train No: ${data.arrival_train_no || '-'}, Train Name: ${data.arrival_train_name || '-'}, Station: ${data.arrival_station || '-'}, Date: ${dateDisplay}, Time: ${data.arrival_train_toa || '-'}`;
+                    break;
+                case 'air':
+                    details = `Flight No: ${data.arrival_flight_no || '-'}, Flight Name: ${data.arrival_flight_name || '-'}, Airport: ${data.arrival_airport || '-'}, Terminal: ${data.arrival_terminal || '-'}, Date: ${dateDisplay}, Time: ${data.arrival_air_toa || '-'}`;
+                    break;
+                case 'road':
+                    if (data.arrival_road_type === 'bus') {
+                        details = `Bus No: ${data.arrival_bus_no || '-'}, Bus Name: ${data.arrival_bus_name || '-'}, Bus Stop: ${data.arrival_bus_stop || '-'}, Date: ${dateDisplay}, Time: ${data.arrival_bus_toa || '-'}`;
+                    } else {
+                        details = `Self - Date: ${dateDisplay}, Time: ${data.arrival_toa || '-'}`;
+                    }
+                    break;
+                default:
+                    details = 'N/A';
+            }
+            return details;
+        }
+
+        // Format Stay details as plain text for PDF
+        function formatStayDetailsText(data) {
+            const places = (data.place_names || '-').split(',').map((place, index) => {
+                const categories = (data.place_category_names || '-').split(',');
+                return `${place.trim()} ${categories[index] || ''}`.trim();
+            });
+            const rooms = (data.place_room_no || '-').split(',');
+            const addresses = (data.place_address || '-').split(',');
+            const checkIns = (data.check_in_date || '-').split(',');
+            const checkOuts = (data.check_out_date || '-').split(',');
+            const contacts = (data.place_contacts || '-').split(',');
+
+            const stayCount = Math.max(places.length, rooms.length, addresses.length, checkIns.length, checkOuts.length, contacts.length);
+            let stayDetails = '';
+
+            if (stayCount <= 1) {
+                stayDetails = `Place: ${data.event_place || '-'}, Stay: ${places[0] || '-'}, Room: ${rooms[0] || '-'}, Address: ${addresses[0] || '-'}, Check in: ${checkIns[0] || '-'}, Check out: ${checkOuts[0] || '-'}, Contact: ${contacts[0] || '-'}`;
+            } else {
+                for (let i = 0; i < stayCount; i++) {
+                    stayDetails += `\n${i + 1} Place: ${places[i] || '-'}, Room: ${rooms[i] || '-'}, Address: ${addresses[i] || '-'}, Check in: ${checkIns[i] || '-'}, Check out: ${checkOuts[i] || '-'}, Contact: ${contacts[i] || '-'}`;
+                }
+            }
+            return stayDetails.trim(); // Remove any trailing whitespace
+        }
+
+        // Format Departure details as plain text for PDF
+        function formatDepartureDetailsText(data) {
+            const mode = data.departure_transport_mode;
+            let details = '';
+
+            let dateField = data.departure_date || "";
+            if (mode === "air") {
+                dateField = data.departure_air_date || dateField;
+            } else if (mode === "train") {
+                dateField = data.departure_train_date || dateField;
+            } else if (mode === "road") {
+                if (data.departure_road_type === "bus") {
+                    dateField = data.departure_bus_date || dateField;
+                }
+            }
+
+            let dateDisplay = dateField && dateField !== "0000-00-00" ? dateField : "N/A";
+
+            switch (mode) {
+                case 'train':
+                    details = `Train No: ${data.departure_train_no || '-'}, Train Name: ${data.departure_train_name || '-'}, Station: ${data.departure_station || '-'}, Date: ${dateDisplay}, Time: ${data.departure_train_tod || '-'}`;
+                    break;
+                case 'air':
+                    details = `Flight No: ${data.departure_flight_no || '-'}, Flight Name: ${data.departure_flight_name || '-'}, Airport: ${data.departure_airport || '-'}, Terminal: ${data.departure_terminal || '-'}, Date: ${dateDisplay}, Time: ${data.departure_air_tod || '-'}`;
+                    break;
+                case 'road':
+                    if (data.departure_road_type === 'bus') {
+                        details = `Bus No: ${data.departure_bus_no || '-'}, Bus Name: ${data.departure_bus_name || '-'}, Bus Stop: ${data.departure_bus_stop || '-'}, Date: ${dateDisplay}, Time: ${data.departure_bus_tod || '-'}`;
+                    } else {
+                        details = `Self - Date: ${dateDisplay}, Time: ${data.departure_tod || '-'}`;
+                    }
+                    break;
+                default:
+                    details = 'N/A';
+            }
+            return details;
+        }
+
+        function formatTransportText(data, type) {
+            let mode = data[`${type}_transport_mode`];
+            let transport = '';
+            let date = data[`${type}_date`] || '';
+            let timeKey = `${type}_${mode}_to${type === 'arrival' ? 'a' : 'd'}`;
+
+            switch (mode) {
+                case 'air':
+                    transport += `Air\nFlight No: ${data[`${type}_flight_no`] || '-'}\nFlight Name: ${data[`${type}_flight_name`] || '-'}\nAirport: ${data[`${type}_airport`] || '-'}\nTerminal: ${data[`${type}_terminal`] || '-'}\nDate: ${data[`${type}_air_date`] || '-'}\nTime: ${data[timeKey] || '-'}`;
+                    break;
+                case 'train':
+                    transport += `Train\nTrain No: ${data[`${type}_train_no`] || '-'}\nTrain Name: ${data[`${type}_train_name`] || '-'}\nStation: ${data[`${type}_station`] || '-'}\nDate: ${data[`${type}_train_date`] || '-'}\nTime: ${data[timeKey] || '-'}`;
+                    break;
+                case 'road':
+                    if (data[`${type}_road_type`] === 'bus') {
+                        transport += `Bus\nBus No: ${data[`${type}_bus_no`] || '-'}\nBus Name: ${data[`${type}_bus_name`] || '-'}\nBus Stop: ${data[`${type}_bus_stop`] || '-'}\nDate: ${data[`${type}_bus_date`] || '-'}\nTime: ${data[timeKey] || '-'}`;
+                    } else {
+                        transport += `Self\nDate: ${date || '-'}\nTime: ${data[`${type}_to${type === 'arrival' ? 'a' : 'd'}`] || '-'}`;
+                    }
+                    break;
+                default:
+                    transport += 'N/A';
+            }
+
+            return transport;
+        }
+
+        function formatStayText(data) {
+            let stays = data.stay_data || [];
+            if (!Array.isArray(stays)) stays = [];
+
+            if (stays.length === 0) return 'N/A';
+
+            return stays.map((stay, i) => {
+                return `${i + 1}\nPlace: ${stay.place || '-'}\nRoom: ${stay.room || '-'}\nAddress: ${stay.address || '-'}\nCheck in: ${stay.check_in || '-'}\nCheck out: ${stay.check_out || '-'}\nContact: ${stay.contact || '-'}`;
+            }).join('\n\n');
+        }
+
+
+        // HTML version for display in table
         function formatDetails(data) {
             const arrivalDetails = formatTransportDetails(data, 'arrival');
             const departureDetails = formatTransportDetails(data, 'departure');
@@ -286,29 +693,28 @@
             const checkOuts = (data.check_out_date || '-').split(',');
             const contacts = (data.place_contacts || '-').split(',');
 
-            const stayCount = Math.max(places.length, rooms.length, addresses.length,
-                checkIns.length, checkOuts.length, contacts.length);
+            const stayCount = Math.max(places.length, rooms.length, addresses.length, checkIns.length, checkOuts.length, contacts.length);
 
             let stayDetails = '';
             if (stayCount <= 1) {
                 stayDetails = `
-                    <div class="stay-block">
-                        <ul>
-                            <li>Place: ${data.event_place || '-'}</li>
-                            <li>Stay: ${places[0] || '-'}</li>
-                            <li>Room: ${rooms[0] || '-'}</li>
-                            <li>Address: ${addresses[0] || '-'}</li>
-                            <li>Check in: ${checkIns[0] || '-'}</li>
-                            <li>Check out: ${checkOuts[0] || '-'}</li>
-                            <li>Contact: ${contacts[0] || '-'}</li>
-                        </ul>
-                    </div>
-                `;
+                <div class="stay-block">
+                    <ul>
+                        <li>Place: ${data.event_place || '-'}</li>
+                        <li>Stay: ${places[0] || '-'}</li>
+                        <li>Room: ${rooms[0] || '-'}</li>
+                        <li>Address: ${addresses[0] || '-'}</li>
+                        <li>Check in: ${checkIns[0] || '-'}</li>
+                        <li>Check out: ${checkOuts[0] || '-'}</li>
+                        <li>Contact: ${contacts[0] || '-'}</li>
+                    </ul>
+                </div>
+            `;
             } else {
                 for (let i = 0; i < stayCount; i++) {
                     stayDetails += `
                     <div class="stay-block">
-                        <h4> ${i + 1}</h4>
+                        <h4>${i + 1}</h4>
                         <ul>
                             <li>Place: ${places[i] || '-'}</li>
                             <li>Room: ${rooms[i] || '-'}</li>
@@ -323,23 +729,23 @@
             }
 
             return `
-                <tr class="details-row">
-                    <td colspan="8">
-                        <table width="100%">
-                            <tr>
-                                <th>Arrival</th>
-                                <th>Stay</th>
-                                <th>Departure</th>
-                            </tr>
-                            <tr>
-                                <td>${arrivalDetails}</td>
-                                <td>${stayDetails}</td>
-                                <td>${departureDetails}</td>
-                            </tr>
-                        </table>
-                    </td>
-                </tr>
-            `;
+            <tr class="details-row">
+                <td colspan="8">
+                    <table width="100%">
+                        <tr>
+                            <th>Arrival</th>
+                            <th>Stay</th>
+                            <th>Departure</th>
+                        </tr>
+                        <tr>
+                            <td>${arrivalDetails}</td>
+                            <td>${stayDetails}</td>
+                            <td>${departureDetails}</td>
+                        </tr>
+                    </table>
+                </td>
+            </tr>
+        `;
         }
 
         function formatTransportDetails(data, type) {
@@ -362,47 +768,46 @@
             switch (mode) {
                 case 'air':
                     details += `
-                <li>Air</li>
-                <li>Flight No: ${data[`${type}_flight_no`] || '-'}</li>
-                <li>Flight Name: ${data[`${type}_flight_name`] || '-'}</li>
-                <li>Airport: ${data[`${type}_airport`] || '-'}</li>
-                <li>Terminal: ${data[`${type}_terminal`] || '-'}</li>
-                <li>Date: ${dateDisplay}</li>
-                <li>Time: ${data[`${type}_air_to${type === 'arrival' ? 'a' : 'd'}`] || '-'}</li>
-            `;
+                    <li>Air</li>
+                    <li>Flight No: ${data[`${type}_flight_no`] || '-'}</li>
+                    <li>Flight Name: ${data[`${type}_flight_name`] || '-'}</li>
+                    <li>Airport: ${data[`${type}_airport`] || '-'}</li>
+                    <li>Terminal: ${data[`${type}_terminal`] || '-'}</li>
+                    <li>Date: ${dateDisplay}</li>
+                    <li>Time: ${data[`${type}_air_to${type === 'arrival' ? 'a' : 'd'}`] || '-'}</li>
+                `;
                     break;
                 case 'train':
                     details += `
-                <li>Train</li>
-                <li>Train No: ${data[`${type}_train_no`] || '-'}</li>
-                <li>Train Name: ${data[`${type}_train_name`] || '-'}</li>
-                <li>Station: ${data[`${type}_station`] || '-'}</li>
-                <li>Date: ${dateDisplay}</li>
-                <li>Time: ${data[`${type}_train_to${type === 'arrival' ? 'a' : 'd'}`] || '-'}</li>
-            `;
+                    <li>Train</li>
+                    <li>Train No: ${data[`${type}_train_no`] || '-'}</li>
+                    <li>Train Name: ${data[`${type}_train_name`] || '-'}</li>
+                    <li>Station: ${data[`${type}_station`] || '-'}</li>
+                    <li>Date: ${dateDisplay}</li>
+                    <li>Time: ${data[`${type}_train_to${type === 'arrival' ? 'a' : 'd'}`] || '-'}</li>
+                `;
                     break;
                 case 'road':
                     if (data[`${type}_road_type`] === 'bus') {
                         details += `
-                    <li>Bus</li>
-                    <li>Bus No: ${data[`${type}_bus_no`] || '-'}</li>
-                    <li>Bus Name: ${data[`${type}_bus_name`] || '-'}</li>
-                    <li>Bus Stop: ${data[`${type}_bus_stop`] || '-'}</li>
-                    <li>Date: ${dateDisplay}</li>
-                    <li>Time: ${data[`${type}_bus_to${type === 'arrival' ? 'a' : 'd'}`] || '-'}</li>
-                `;
+                        <li>Bus</li>
+                        <li>Bus No: ${data[`${type}_bus_no`] || '-'}</li>
+                        <li>Bus Name: ${data[`${type}_bus_name`] || '-'}</li>
+                        <li>Bus Stop: ${data[`${type}_bus_stop`] || '-'}</li>
+                        <li>Date: ${dateDisplay}</li>
+                        <li>Time: ${data[`${type}_bus_to${type === 'arrival' ? 'a' : 'd'}`] || '-'}</li>
+                    `;
                     } else {
                         details += `
-                    <li>Self</li>
-                    <li>Date: ${dateDisplay}</li>
-                    <li>Time: ${data[`${type}_to${type === 'arrival' ? 'a' : 'd'}`] || '-'}</li>
-                `;
+                        <li>Self</li>
+                        <li>Date: ${dateDisplay}</li>
+                        <li>Time: ${data[`${type}_to${type === 'arrival' ? 'a' : 'd'}`] || '-'}</li>
+                    `;
                     }
                     break;
                 default:
                     details += '<li style="color: red;">N/A</li>';
             }
-
             details += '</ul>';
             return details;
         }
@@ -467,8 +872,7 @@
                 },
                 dataType: 'json',
                 success: function(response) {
-                    console.log("reportsTable", response);
-
+                    console.log("reportsTable response:", response);
                     if (response.status === 'success' && response.data) {
                         if (reportsTable) {
                             reportsTable.destroy();
@@ -479,6 +883,8 @@
                         populatePlaceFilter(response.data);
                         populateEventPlaceFilter(response.data);
                         populateGiftFilter(response.data);
+                    } else {
+                        console.error('No valid data returned:', response);
                     }
                 },
                 error: function(xhr, status, error) {
@@ -536,9 +942,7 @@
             let uniquePlaces = new Set();
             data.forEach(row => {
                 if (row.place_names) {
-                    row.place_names.split(',').forEach(place => {
-                        uniquePlaces.add(place.trim());
-                    });
+                    row.place_names.split(',').forEach(place => uniquePlaces.add(place.trim()));
                 }
             });
             uniquePlaces.forEach(place => {
@@ -553,9 +957,7 @@
             let uniquePlaces = new Set();
             data.forEach(row => {
                 if (row.event_place) {
-                    row.event_place.split(',').forEach(place => {
-                        uniquePlaces.add(place.trim());
-                    });
+                    row.event_place.split(',').forEach(place => uniquePlaces.add(place.trim()));
                 }
             });
             uniquePlaces.forEach(eventPlace => {
@@ -565,28 +967,19 @@
 
         function populateGiftFilter(data) {
             let $select = $('#giftFilter');
-            $select.empty(); // Clear existing options
-
+            $select.empty();
             let uniqueGifts = new Set();
             data.forEach(row => {
                 if (row.gift_names) {
-                    row.gift_names.split(',').forEach(gift => {
-                        uniqueGifts.add(gift.trim());
-                    });
+                    row.gift_names.split(',').forEach(gift => uniqueGifts.add(gift.trim()));
                 }
             });
-
-            // Convert Set to Array and sort alphabetically
             let sortedGifts = Array.from(uniqueGifts).sort((a, b) => a.localeCompare(b));
-
-            // Populate the select with sorted options
             sortedGifts.forEach(gift => {
                 $select.append(`<option value="${gift}">${gift}</option>`);
             });
-
-            $select.trigger('change'); // Trigger change to update Select2
+            $select.trigger('change');
         }
-
 
         $('#eventSelect').on('change', function() {
             const eventId = $(this).val();
@@ -600,32 +993,56 @@
             }
         });
 
-        $('#subCategoryFilter').on('change', function() {
-            reportsTable.draw();
+        $('#subCategoryFilter, #categoryFilter, #tiffinFilter, #placeFilter, #eventPlaceFilter, #giftFilter').on('change', function() {
+            if (reportsTable) {
+                reportsTable.draw();
+            }
         });
 
-        $('#categoryFilter').on('change', function() {
-            reportsTable.draw();
-        });
-
-        $('#tiffinFilter').on('change', function() {
-            reportsTable.draw();
-        });
-
-        $('#placeFilter').on('change', function() {
-            reportsTable.draw();
-        });
-
-        $('#eventPlaceFilter').on('change', function() {
-            reportsTable.draw();
-        });
-
-        $('#giftFilter').on('change', function() {
-            reportsTable.draw(); // Simply redraw the table; the custom filter handles the logic
+        $('#downloadPDF').on('click', function() {
+            if (reportsTable && typeof reportsTable.button === 'function') {
+                console.log('Triggering PDF export');
+                reportsTable.button(0).trigger(); // Trigger the first button (pdfHtml5)
+            } else {
+                console.error('DataTable or Buttons extension not properly initialized:', reportsTable);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error',
+                    text: 'Please ensure the table is loaded before downloading.'
+                });
+            }
         });
 
         loadEvents();
         loadSubCategories();
         loadCategories();
+
+        // OverlayScrollbars Configuration
+        const SELECTOR_SIDEBAR_WRAPPER = '.sidebar-wrapper';
+        const Default = {
+            scrollbarTheme: 'os-theme-light',
+            scrollbarAutoHide: 'leave',
+            scrollbarClickScroll: true,
+        };
+        if (typeof OverlayScrollbarsGlobal?.OverlayScrollbars !== 'undefined') {
+            OverlayScrollbarsGlobal.OverlayScrollbars(document.querySelector(SELECTOR_SIDEBAR_WRAPPER), {
+                scrollbars: {
+                    theme: Default.scrollbarTheme,
+                    autoHide: Default.scrollbarAutoHide,
+                    clickScroll: Default.scrollbarClickScroll,
+                },
+            });
+        }
+
+        // SortableJS Configuration
+        document.querySelectorAll('.connectedSortable').forEach(connectedSortable => {
+            new Sortable(connectedSortable, {
+                group: 'shared',
+                handle: '.card-header',
+            });
+        });
+        document.querySelectorAll('.connectedSortable .card-header').forEach(cardHeader => {
+            cardHeader.style.cursor = 'move';
+        });
     });
 </script>
