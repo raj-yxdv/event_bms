@@ -131,7 +131,7 @@
 </main>
 
 <?php include 'layout/footer.php'; ?>
-  <script>
+<script>
     $(document).ready(function() {
         let reportsTable;
         let invitedMembers = new Set();
@@ -265,10 +265,11 @@
                         return true; // No filter applied, show all rows
                     }
 
-                    // Check if any selected gift is in the row's gift list
-                    return selectedGifts.some(gift => gifts.includes(gift));
+                    // Check if ALL selected gifts are present in the row's gift list
+                    return selectedGifts.every(gift => gifts.includes(gift));
                 }
             );
+
         }
 
         function formatDetails(data) {
@@ -565,6 +566,7 @@
         function populateGiftFilter(data) {
             let $select = $('#giftFilter');
             $select.empty(); // Clear existing options
+
             let uniqueGifts = new Set();
             data.forEach(row => {
                 if (row.gift_names) {
@@ -573,11 +575,18 @@
                     });
                 }
             });
-            uniqueGifts.forEach(gift => {
+
+            // Convert Set to Array and sort alphabetically
+            let sortedGifts = Array.from(uniqueGifts).sort((a, b) => a.localeCompare(b));
+
+            // Populate the select with sorted options
+            sortedGifts.forEach(gift => {
                 $select.append(`<option value="${gift}">${gift}</option>`);
             });
+
             $select.trigger('change'); // Trigger change to update Select2
         }
+
 
         $('#eventSelect').on('change', function() {
             const eventId = $(this).val();

@@ -130,29 +130,43 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['todo']) && $_POST['to
             $stmt->close();
 
             // Handle family members if provided
+            $family_errors = [];
+
             if (!empty($_POST['family_members'])) {
                 $family_members = json_decode($_POST['family_members'], true);
                 if (is_array($family_members)) {
                     $family_stmt = $conn->prepare("INSERT INTO family_members (member_id, name, mobile_no) VALUES (?, ?, ?)");
+
                     foreach ($family_members as $index => $family) {
                         $family_name = $conn->real_escape_string($family['name']);
                         $family_mobile = substr(trim($conn->real_escape_string($family['mobile'])), 0, 10);
 
                         if (empty($family_name)) {
-                            $errors["family_members_{$index}_name"] = "Family member name is required.";
-                        }
-                        if (!preg_match("/^[0-9]{10}$/", $family_mobile)) {
-                            $errors["family_members_{$index}_mobile"] = "Invalid mobile format.";
+                            $family_errors["family_members_{$index}_name"] = "Family member name is required.";
                         }
 
-                        if (empty($errors)) {
-                            $family_stmt->bind_param("iss", $member_id, $family_name, $family_mobile);
+                        if (!preg_match("/^[0-9]{10}$/", $family_mobile)) {
+                            $family_errors["family_members_{$index}_mobile"] = "Invalid mobile format.";
+                        }
+
+                        // Store validated data for later insert if no errors
+                        $valid_family_members[] = [
+                            'name' => $family_name,
+                            'mobile' => $family_mobile
+                        ];
+                    }
+
+                    if (empty($family_errors)) {
+                        foreach ($valid_family_members as $family) {
+                            $family_stmt->bind_param("iss", $member_id, $family['name'], $family['mobile']);
                             $family_stmt->execute();
                         }
                     }
+
                     $family_stmt->close();
                 }
             }
+
 
             // Commit transaction
             $conn->commit();
