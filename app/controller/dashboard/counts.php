@@ -3,7 +3,7 @@ require_once(__DIR__ . '/../../../db/db-config.php'); // Assuming db-config.php 
 
 function countEvents($conn)
 {
-    $sql = "SELECT COUNT(*) AS event_count FROM events";
+    $sql = "SELECT COUNT(*) AS event_count FROM events WHERE is_deleted = 'N'";
     $result = $conn->query($sql);
     if ($result) {
         $row = $result->fetch_assoc();
@@ -16,7 +16,7 @@ function countEvents($conn)
 
 function countMembers($conn)
 {
-    $sql = "SELECT COUNT(*) AS member_count FROM members";
+    $sql = "SELECT COUNT(*) AS member_count FROM members WHERE is_deleted = 'N'";
     $result = $conn->query($sql);
     if ($result) {
         $row = $result->fetch_assoc();
@@ -29,8 +29,8 @@ function countMembers($conn)
 
 function countMembersAndFamilyMembers($conn)
 {
-    $sql = "SELECT COUNT(*) AS member_count FROM members";
-    $sql2 = "SELECT COUNT(*) AS family_member_count FROM family_members";
+    $sql = "SELECT COUNT(*) AS member_count FROM members WHERE is_deleted = 'N'";
+    $sql2 = "SELECT COUNT(*) AS family_member_count FROM family_members WHERE is_deleted = 'N'";
 
     // Execute queries using MySQLi instead of pg_query (since the rest of your code is MySQLi)
     $result = $conn->query($sql);
@@ -61,7 +61,7 @@ function countMembersAndFamilyMembers($conn)
 
 function countForUpcomingEvents($conn)
 {
-    $sql = "SELECT COUNT(*) AS event_count FROM events WHERE start_date >= CURDATE()";
+    $sql = "SELECT COUNT(*) AS event_count FROM events WHERE start_date >= CURDATE() AND is_deleted = 'N'";
 
     $result = $conn->query($sql);
     if ($result) {

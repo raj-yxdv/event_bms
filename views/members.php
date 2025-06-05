@@ -90,14 +90,17 @@ if (isset($_SESSION['alert'])) {
             <tbody>
                 <?php
                 $sql = "SELECT 
-                        members.*,
-                        members.id AS member_id,
-                        states.*,
-                        categories.*
+                            members.*,
+                            members.id AS member_id,
+                            states.*,
+                            categories.*
                         FROM 
-                        members 
+                            members 
                         LEFT JOIN states ON members.state_id = states.id
-                        LEFT JOIN categories ON members.category_id = categories.id ";
+                        LEFT JOIN categories ON members.category_id = categories.id
+                        WHERE 
+                            members.is_deleted = 'N'
+                        ";
 
                 $result = mysqli_query($conn, $sql);
                 $members = mysqli_fetch_all($result, MYSQLI_ASSOC);
@@ -149,8 +152,8 @@ if (isset($_SESSION['alert'])) {
             "ordering": true,
             "responsive": true,
             "lengthMenu": [
-                [10, 25, 50,100,250 -1],
-                [10, 25, 50,100,250, "All"]
+                [10, 25, 50, 100, 250 - 1],
+                [10, 25, 50, 100, 250, "All"]
             ],
             "language": {
                 "lengthMenu": "Show _MENU_ entries"
@@ -575,7 +578,7 @@ if (isset($_SESSION['alert'])) {
     function deleteMember(memberId) {
         Swal.fire({
             title: "Are you sure?",
-            text: "This action cannot be undone!",
+            text: "Are you sure do you want to delete Whole Family !",
             icon: "warning",
             showCancelButton: true,
             confirmButtonColor: "#d33",
