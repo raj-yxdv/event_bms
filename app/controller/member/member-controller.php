@@ -131,7 +131,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['todo']) && $_POST['to
 
             // Handle family members if provided
             $family_errors = [];
-
+            $valid_family_members = [];
             if (!empty($_POST['family_members'])) {
                 $family_members = json_decode($_POST['family_members'], true);
                 if (is_array($family_members)) {

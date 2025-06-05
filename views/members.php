@@ -149,9 +149,12 @@ if (isset($_SESSION['alert'])) {
             "ordering": true,
             "responsive": true,
             "lengthMenu": [
-                [10, 25, 50, -1],
-                [10, 25, 50, "All"]
-            ]
+                [10, 25, 50,100,250 -1],
+                [10, 25, 50,100,250, "All"]
+            ],
+            "language": {
+                "lengthMenu": "Show _MENU_ entries"
+            }
         });
 
         // Category change handler for both add and edit forms

@@ -153,7 +153,15 @@
             reportsTable = $('#reportsTable').DataTable({
                 "destroy": true,
                 "lengthMenu": [100, 250, 500, 1000],
-                "dom": 'frtip',
+                "language": {
+                    "lengthMenu": "Show _MENU_ Entries"
+                },
+                "pageLength": 100,
+                "responsive": true,
+                "lengthChange": true,
+                "dom": "<'row mb-1 mt-2'<'col-sm-6'l><'col-sm-6 text-end'f>>" +
+                    "rt" +
+                    "<'row mt-3'<'col-sm-6'i><'col-sm-6 text-end'p>>",
                 buttons: [{
                     extend: 'pdfHtml5',
                     text: 'Download PDF',
@@ -164,14 +172,13 @@
                         columns: ':visible'
                     },
                     customize: function(doc) {
-                        doc.styles.tableHeader.fillColor = '#d3d3d3'; // Darker grey for header
+                        doc.styles.tableHeader.fillColor = '#d3d3d3';
                         doc.defaultStyle.fontSize = 12;
                         doc.styles.tableHeader.fontSize = 10;
                         doc.pageMargins = [20, 30, 20, 30];
 
                         const tableBody = [];
 
-                        // Helper function to format transport details
                         function formatTransportDetails(row, type) {
                             const mode = row[`${type}_transport_mode`];
                             let details = [];
@@ -237,7 +244,6 @@
                             }));
                         }
 
-                        // Helper function to format stay list
                         function formatStayList(stays) {
                             if (!Array.isArray(stays)) {
                                 stays = [];
@@ -258,7 +264,6 @@
                                     `Address: ${stay.address || '-'}`,
                                     `Check-in: ${stay.check_in_date || stay.check_in || '-'}`,
                                     `Check-out: ${stay.check_out_date || stay.check_out || '-'}`,
-                                    `Contact: ${stay.contact || '-'}`
                                 ];
 
                                 if (stays.length > 1) {
@@ -286,11 +291,10 @@
                             });
                         }
 
-                        // Table headers with darker grey background
                         tableBody.push([{
                                 text: '#',
                                 style: 'tableHeader',
-                                fillColor: '#d3d3d3' // Darker grey for header
+                                fillColor: '#d3d3d3'
                             },
                             {
                                 text: 'Family Name',
@@ -329,11 +333,9 @@
                             }
                         ]);
 
-                        // Process each row
                         reportsTable.rows({
                             search: 'applied'
                         }).data().each(function(row, i) {
-                            // Process stay data from separate fields
                             let stayArray = [];
                             if (row.place_names) {
                                 const placeNames = row.place_names.split(',');
@@ -341,7 +343,6 @@
                                 const placeRooms = (row.place_room_no || '').split(',');
                                 const checkIns = (row.check_in_date || '').split(',');
                                 const checkOuts = (row.check_out_date || '').split(',');
-                                const placeContacts = (row.place_contacts || '').split(',');
 
                                 stayArray = placeNames.map((place, index) => ({
                                     place_name: place.trim(),
@@ -349,11 +350,9 @@
                                     room_no: (placeRooms[index] || '').trim(),
                                     check_in_date: (checkIns[index] || '').trim(),
                                     check_out_date: (checkOuts[index] || '').trim(),
-                                    contact: (placeContacts[index] || '').trim()
                                 }));
                             }
 
-                            // Main row data with slightly darker grey background
                             tableBody.push([{
                                     text: i + 1,
                                     fillColor: '#e0e0e0'
@@ -388,7 +387,6 @@
                                 }
                             ]);
 
-                            // Inner row with Arrival, Stay, Departure (no background change)
                             const innerRow = [{
                                 colSpan: 8,
                                 margin: [0, 5],
@@ -432,16 +430,9 @@
                             tableBody.push(innerRow);
                         });
 
-                        // Set the table body
                         doc.content[1].table.body = tableBody;
-
-                        // Define column widths to span full page (adjusted for A3 landscape)
-                        doc.content[1].table.widths = ['5%', '15%', '15%', '15%', '10%', '15%', '10%', '15%']; // Sum to 100%
-
-                        // Ensure the table uses full width
-                        doc.content[1].width = '90%'; // Force table to use full page width
-
-                        // Outer layout
+                        doc.content[1].table.widths = ['5%', '15%', '15%', '15%', '10%', '15%', '10%', '15%'];
+                        doc.content[1].width = '90%';
                         doc.content[1].layout = {
                             hLineWidth: () => 0.5,
                             vLineWidth: () => 0.5,
@@ -484,6 +475,7 @@
                         data: "gift_names"
                     }
                 ],
+
                 "rowCallback": function(row, data, index) {
                     $('td:eq(0)', row).html(index + 1);
                     const giftNames = data.gift_names ? data.gift_names.split(',').map(name => name.trim()).join(', ') : 'No gifts';
@@ -494,12 +486,11 @@
                     const api = new $.fn.dataTable.Api(reportsTable);
                     api.row(row).child(childRow).show();
                 },
+
                 "initComplete": function() {
-                    console.log('DataTable initialized successfully');
                 }
             });
 
-            // Filters
             $.fn.dataTable.ext.search.push(
                 function(settings, data, dataIndex) {
                     let selectedCategory = $('#categoryFilter').val();
@@ -586,16 +577,15 @@
             const addresses = (data.place_address || '-').split(',');
             const checkIns = (data.check_in_date || '-').split(',');
             const checkOuts = (data.check_out_date || '-').split(',');
-            const contacts = (data.place_contacts || '-').split(',');
 
             const stayCount = Math.max(places.length, rooms.length, addresses.length, checkIns.length, checkOuts.length, contacts.length);
             let stayDetails = '';
 
             if (stayCount <= 1) {
-                stayDetails = `Place: ${data.event_place || '-'}, Stay: ${places[0] || '-'}, Room: ${rooms[0] || '-'}, Address: ${addresses[0] || '-'}, Check in: ${checkIns[0] || '-'}, Check out: ${checkOuts[0] || '-'}, Contact: ${contacts[0] || '-'}`;
+                stayDetails = `Place: ${data.event_place || '-'}, Stay: ${places[0] || '-'}, Room: ${rooms[0] || '-'}, Address: ${addresses[0] || '-'}, Check in: ${checkIns[0] || '-'}, Check out: ${checkOuts[0] || '-'}`;
             } else {
                 for (let i = 0; i < stayCount; i++) {
-                    stayDetails += `\n${i + 1} Place: ${places[i] || '-'}, Room: ${rooms[i] || '-'}, Address: ${addresses[i] || '-'}, Check in: ${checkIns[i] || '-'}, Check out: ${checkOuts[i] || '-'}, Contact: ${contacts[i] || '-'}`;
+                    stayDetails += `\n${i + 1} Place: ${places[i] || '-'}, Room: ${rooms[i] || '-'}, Address: ${addresses[i] || '-'}, Check in: ${checkIns[i] || '-'}, Check out: ${checkOuts[i] || '-'}`;
                 }
             }
             return stayDetails.trim(); // Remove any trailing whitespace
@@ -673,7 +663,7 @@
             if (stays.length === 0) return 'N/A';
 
             return stays.map((stay, i) => {
-                return `${i + 1}\nPlace: ${stay.place || '-'}\nRoom: ${stay.room || '-'}\nAddress: ${stay.address || '-'}\nCheck in: ${stay.check_in || '-'}\nCheck out: ${stay.check_out || '-'}\nContact: ${stay.contact || '-'}`;
+                return `${i + 1}\nPlace: ${stay.place || '-'}\nRoom: ${stay.room || '-'}\nAddress: ${stay.address || '-'}\nCheck in: ${stay.check_in || '-'}\nCheck out: ${stay.check_out || '-'}`;
             }).join('\n\n');
         }
 
@@ -691,9 +681,8 @@
             const addresses = (data.place_address || '-').split(',');
             const checkIns = (data.check_in_date || '-').split(',');
             const checkOuts = (data.check_out_date || '-').split(',');
-            const contacts = (data.place_contacts || '-').split(',');
 
-            const stayCount = Math.max(places.length, rooms.length, addresses.length, checkIns.length, checkOuts.length, contacts.length);
+            const stayCount = Math.max(places.length, rooms.length, addresses.length, checkIns.length, checkOuts.length);
 
             let stayDetails = '';
             if (stayCount <= 1) {
@@ -706,7 +695,6 @@
                         <li>Address: ${addresses[0] || '-'}</li>
                         <li>Check in: ${checkIns[0] || '-'}</li>
                         <li>Check out: ${checkOuts[0] || '-'}</li>
-                        <li>Contact: ${contacts[0] || '-'}</li>
                     </ul>
                 </div>
             `;
@@ -721,7 +709,6 @@
                             <li>Address: ${addresses[i] || '-'}</li>
                             <li>Check in: ${checkIns[i] || '-'}</li>
                             <li>Check out: ${checkOuts[i] || '-'}</li>
-                            <li>Contact: ${contacts[i] || '-'}</li>
                         </ul>
                     </div>
                 `;
@@ -832,12 +819,38 @@
             });
         }
 
+        // function populateEventDropdown(events) {
+        //     let $select = $('#eventSelect');
+        //     $select.empty();
+        //     const fragment = document.createDocumentFragment();
+        //     const defaultOption = $('<option value="all">All Events</option>')[0];
+        //     fragment.appendChild(defaultOption);
+        //     events.forEach(event => {
+        //         let eventDate = new Date(event.start_date);
+        //         let formattedDate = eventDate.toLocaleDateString('en-US', {
+        //             year: 'numeric',
+        //             month: 'short',
+        //             day: 'numeric'
+        //         });
+        //         let option = $(`<option value="${event.id}">${event.event_name} - ${formattedDate}</option>`)[0];
+        //         if (event.is_active === "YES") {
+        //             option.selected = true;
+        //         }
+        //         fragment.appendChild(option);
+        //     });
+        //     $select.append(fragment);
+        // }
+
         function populateEventDropdown(events) {
             let $select = $('#eventSelect');
             $select.empty();
             const fragment = document.createDocumentFragment();
-            const defaultOption = $('<option value="all">All Events</option>')[0];
+
+            // Create and append the default "All Events" option
+            const defaultOption = $('<option value="all" selected>All Events</option>')[0];
             fragment.appendChild(defaultOption);
+
+            // Add the rest of the events
             events.forEach(event => {
                 let eventDate = new Date(event.start_date);
                 let formattedDate = eventDate.toLocaleDateString('en-US', {
@@ -845,14 +858,15 @@
                     month: 'short',
                     day: 'numeric'
                 });
+
                 let option = $(`<option value="${event.id}">${event.event_name} - ${formattedDate}</option>`)[0];
-                if (event.is_active === "YES") {
-                    option.selected = true;
-                }
                 fragment.appendChild(option);
             });
+
+            // Append the options to the select element
             $select.append(fragment);
         }
+
 
         function loadMembers(eventId) {
             if (!eventId) {
@@ -872,7 +886,6 @@
                 },
                 dataType: 'json',
                 success: function(response) {
-                    console.log("reportsTable response:", response);
                     if (response.status === 'success' && response.data) {
                         if (reportsTable) {
                             reportsTable.destroy();
@@ -1001,7 +1014,6 @@
 
         $('#downloadPDF').on('click', function() {
             if (reportsTable && typeof reportsTable.button === 'function') {
-                console.log('Triggering PDF export');
                 reportsTable.button(0).trigger(); // Trigger the first button (pdfHtml5)
             } else {
                 console.error('DataTable or Buttons extension not properly initialized:', reportsTable);

@@ -11,10 +11,10 @@ $event_id = $_POST['select_event'] ?? null;
 // print_r($event_id);exit; 
 // Validation for add/update
 $response = [];
-if (($action === 'add_gift' || $action === 'update_gift') && (empty($gift_name) || strlen($gift_name) < 3)) {
+if (($action === 'add_gift' || $action === 'update_gift') && (empty($gift_name))) {
     $response = [
         'success' => false,
-        'message' => 'Gift name must be at least 3 characters long'
+        'message' => 'Gift is required'
     ];
     echo json_encode($response);
     exit;

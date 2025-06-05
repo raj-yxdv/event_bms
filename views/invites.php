@@ -784,7 +784,11 @@
                 },
                 "destroy": true,
                 "pageLength": 100,
-                "lengthMenu": [100, 300, 500, 1000]
+                "lengthMenu": [100, 300, 500, 1000],
+                "language": {
+                    "lengthMenu": "Show _MENU_ entries"
+                }
+
             });
             setupTableEvents(table);
             attachSelectAllEvent();
@@ -2157,7 +2161,6 @@
 
         $('#eventSelect').on('change', function() {
             const eventId = $(this).val();
-            console.log('Event changed to:', eventId);
             loadMembers();
             loadGifts(); // Ensure this is called
         });

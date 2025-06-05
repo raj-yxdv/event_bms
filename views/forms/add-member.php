@@ -24,7 +24,7 @@ try {
 
 // Fetch categories
 try {
-    $categoryQuery = "SELECT * FROM `categories`";
+    $categoryQuery = "SELECT * FROM `categories` WHERE is_deleted = 'N'";
     $categoryResult = $conn->query($categoryQuery);
     $categories = $categoryResult->fetch_all(MYSQLI_ASSOC);
 } catch (Exception $e) {

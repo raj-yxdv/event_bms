@@ -1,13 +1,13 @@
-<?php session_start(); 
+<?php session_start();
 ?>
 <html lang="en">
 <!--begin::Head-->
 
 <head>
   <?php require_once(__DIR__ . '../../db/db-config.php');
-  
+
   require_once(__DIR__ . '/../app/config/config.php');
-  
+
   ?>
 
   <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
@@ -45,7 +45,7 @@
     crossorigin="anonymous" />
   <!--end::Third Party Plugin(Bootstrap Icons)-->
   <!--begin::Required Plugin(AdminLTE)-->
-  <link rel="stylesheet" href="<?= CSS_URL?>/adminlte.css" />
+  <link rel="stylesheet" href="<?= CSS_URL ?>/adminlte.css" />
   <!--end::Required Plugin(AdminLTE)-->
   <!-- apexcharts -->
   <link
@@ -146,7 +146,7 @@
     integrity="sha384-0pUGZvbkm6XF6gxjEnlmuGrJXVbNuzT9qBBavbLwCsOGabYfZo0T0to5eqruptLy"
     crossorigin="anonymous"></script>
   <!--end::Required Plugin(Bootstrap 5)--><!--begin::Required Plugin(AdminLTE)-->
-  <script src="<?= JS_URL?>/adminlte.js"></script>
+  <script src="<?= JS_URL ?>/adminlte.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
   <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
   <script src="https://cdn.datatables.net/2.2.2/js/dataTables.min.js"></script>
@@ -180,15 +180,17 @@
         var formData = $(this).serialize(); // Serialize form data
 
         $.ajax({
-          url: "<?= CONTROLLER_URL ?>/auth/login-controller.php", // PHP script to handle login
+          url: "<?= CONTROLLER_URL ?>/auth/login-controller.php", // Make sure this matches the protocol (http or https)
           type: "POST",
           data: formData,
           dataType: "json",
+          xhrFields: {
+            withCredentials: true // <-- This is key to include session cookies
+          },
           success: function(response) {
             console.log(response);
 
             if (response.status === "success") {
-              // Show success message
               Swal.fire({
                 icon: "success",
                 title: "Login Success!",
@@ -196,13 +198,11 @@
                 timer: 2000,
                 showConfirmButton: false,
               }).then(function() {
-                // Redirect after success message closes
                 if (response.redirect) {
-                  window.location.href = response.redirect; // Redirect to the URL from the response
+                  window.location.href = response.redirect;
                 }
               });
             } else {
-              // Show error message
               Swal.fire({
                 icon: "error",
                 title: "Login Failed!",
@@ -216,7 +216,7 @@
               title: "Oops...",
               text: "Something went wrong!",
             });
-          },
+          }
         });
       });
     });

@@ -59,43 +59,32 @@
 
 <script>
     $(document).ready(function() {
-            let giftTable = $('#giftTable').DataTable({
-            "ajax": {
-                url: '<?= CONTROLLER_URL?>/gift/get-gifts.php',
-                type: 'GET',
-                dataType: 'json',
 
-                success: function(response) {
-                    // console.log("AJAX Response:", response);
-                    if (response.data && response.data.length) {
-                        giftTable.clear().rows.add(response.data).draw();
-                    } else {
-                        giftTable.clear().draw();
-                    }
-                },
-                error: function(xhr, status, error) {
-                    console.error("DataTable AJAX Error:", status, error, xhr.responseText);
-                }
+        let giftTable = $('#giftTable').DataTable({
+            ajax: {
+                url: '<?= CONTROLLER_URL ?>/gift/get-gifts.php',
+                type: 'GET',
+                dataSrc: 'data' // expects your JSON to have { data: [...] }
             },
             responsive: true,
             columns: [{
-                    "data": null,
-                    "render": function(data, type, row, meta) {
-                        return meta.row + 1; // Row number
+                    data: null,
+                    render: function(data, type, row, meta) {
+                        return meta.row + 1;
                     }
                 },
                 {
-                    "data": "gift_name",
+                    data: "gift_name",
                     width: "150px"
                 },
                 {
-                    "data": "event_name",
+                    data: "event_name"
                 },
                 {
                     data: null,
                     render: function(data, type, row) {
                         let editButton = "";
-                        let eventDate = new Date(row.event_start_date); 
+                        let eventDate = new Date(row.event_start_date);
                         let today = new Date();
                         today.setHours(0, 0, 0, 0);
 
@@ -114,14 +103,14 @@
                     <button class="btn btn-danger btn-sm delete-btn" 
                             data-id="${row.id}">
                         <i class="fa fa-trash"></i>
-                    </button>
-                `;
+                    </button>`;
                     }
                 }
             ],
             language: {
-                processing: "Loading gifts..."
-            }
+                processing: "Loading gifts...",
+                lengthMenu: "Show _MENU_ gifts per page",
+            },order: [[0, "desc"]],
         });
 
 
@@ -159,8 +148,9 @@
         function submitGiftForm(action, giftId = null) {
             let gift_name = $('#gift_name').val().trim();
             const select_event = $('#select_event').val();
-            if (!gift_name || gift_name.length < 3) {
-                $('#giftNameError').text('Please enter a valid gift name (at least 3 characters).');
+            if (gift_name === '') {
+                $('#gift_name').addClass('is-invalid');
+                $('#giftNameError').text('Gift is required').show();
                 return;
             }
 
@@ -174,7 +164,7 @@
             }
 
             $.ajax({
-                url: '<?= CONTROLLER_URL?>/gift/gift-controller.php',
+                url: '<?= CONTROLLER_URL ?>/gift/gift-controller.php',
                 type: 'POST',
                 data: formData,
                 dataType: 'json',
@@ -197,7 +187,8 @@
                             giftTable.ajax.reload();
                         });
                     } else {
-                        $('#giftNameError').text(response.message || 'An error occurred');
+                        $('#gift_name').addClass('is-invalid');
+                        $('#giftNameError').text(response.message || 'An error occurred').show();
                     }
                 },
                 error: function(xhr, status, error) {
@@ -233,7 +224,7 @@
             }).then((result) => {
                 if (result.isConfirmed) {
                     $.ajax({
-                        url: '<?= CONTROLLER_URL?>/gift/gift-controller.php',
+                        url: '<?= CONTROLLER_URL ?>/gift/gift-controller.php',
                         type: 'POST',
                         data: {
                             action: 'delete_gift',
@@ -275,11 +266,12 @@
 
         function loadEvents() {
             $.ajax({
-                url: '<?= CONTROLLER_URL?>/event/get-events.php',
+                url: '<?= CONTROLLER_URL ?>/event/get-events.php',
                 type: 'POST',
                 dataType: 'json',
                 success: function(response) {
                     if (response.data) {
+                        console.log(response.data);
                         $('#select_event').empty();
                         $('#select_event').append('<option value="">Select an Event</option>');
 

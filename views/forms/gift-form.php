@@ -2,7 +2,7 @@
     <div class="mb-3">
         <label for="gift_name" class="form-label">Gift Name</label>
         <input type="text" class="form-control" name="gift_name" id="gift_name" aria-describedby="giftHelp" required>
-        <div class="invalid-feedback" id="giftNameError"></div>
+        <div class="invalid-feedback " id="giftNameError"></div>
 
     </div>
     <div class="mb-3">

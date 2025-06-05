@@ -21,7 +21,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     categories.category_name AS category, 
                     sub_categories.sub_category_name AS sub_cat_name,
                     GROUP_CONCAT(places.place_name SEPARATOR ', ') AS place_names,
-                    GROUP_CONCAT(places.place_contact SEPARATOR ', ') AS place_contacts,
                     GROUP_CONCAT(place_types.place_type SEPARATOR ', ') AS place_category_names,
                     GROUP_CONCAT(DISTINCT gifts.gift_name SEPARATOR ', ') AS gift_names,
                     events.event_place AS event_place,  -- Add the event place from the events table
@@ -58,7 +57,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     categories.category_name AS category, 
                     sub_categories.sub_category_name AS sub_cat_name,
                     GROUP_CONCAT(places.place_name SEPARATOR ', ') AS place_names,
-                    GROUP_CONCAT(places.place_contact SEPARATOR ', ') AS place_contacts,
                     GROUP_CONCAT(place_types.place_type SEPARATOR ', ') AS place_category_names,
                     GROUP_CONCAT(DISTINCT gifts.gift_name SEPARATOR ', ') AS gift_names,
                     events.event_place AS event_place,  -- Add the event place from the events table

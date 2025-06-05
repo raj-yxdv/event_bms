@@ -13,14 +13,7 @@ $categoriesName = trim($_POST['categoriesName'] ?? '');
 
 if (empty($categoriesName)) {
     $response['errors']['categoriesName'] = 'Category name is required';
-} elseif (strlen($categoriesName) < 2) {
-    $response['errors']['categoriesName'] = 'Category name must be at least 2 characters';
-} elseif (strlen($categoriesName) > 50) {
-    $response['errors']['categoriesName'] = 'Category name cannot exceed 50 characters';
-} elseif (!preg_match("/^[a-zA-Z0-9 ]*$/", $categoriesName)) {
-    $response['errors']['categoriesName'] = 'Only letters, numbers, and spaces are allowed';
-}
-
+} 
 // If no validation errors
 if (empty($response['errors'])) {
     // Check if category already exists and is not deleted

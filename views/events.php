@@ -240,7 +240,8 @@
             responsive: true,
             processing: true,
             language: {
-                emptyTable: "No events found"
+                emptyTable: "No events found",
+                lengthMenu: "Show _MENU_ entries"
             }
         });
 

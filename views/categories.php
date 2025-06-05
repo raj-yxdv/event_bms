@@ -1,7 +1,7 @@
 <?php include 'layout/header.php'; ?>
 
 <main class="app-main">
-<div class="app-content-header">
+    <div class="app-content-header">
         <div class="container-fluid">
             <div class=" row">
                 <div class="col-sm-6">
@@ -99,7 +99,7 @@
 
         let table = $('#categoriesTable').DataTable({
             ajax: {
-                url: '<?= CONTROLLER_URL?>/categories/get-categories.php',
+                url: '<?= CONTROLLER_URL ?>/categories/get-categories.php',
                 dataSrc: ''
             },
             columns: [{
@@ -132,7 +132,11 @@
                     }
                 }
             ],
-            responsive: true
+            language: {
+                lengthMenu: "Show _MENU_ entries",
+            },
+            responsive: true,
+
         });
 
         // Optional: Function to refresh table
@@ -143,7 +147,7 @@
 
         function loadParentCategories() {
             $.ajax({
-                url: '<?= CONTROLLER_URL?>/categories/get-categories.php',
+                url: '<?= CONTROLLER_URL ?>/categories/get-categories.php',
                 type: 'GET',
                 dataType: 'json',
                 success: function(response) {
@@ -181,7 +185,7 @@
                 console.log("Sub Category Name:", category_name);
                 console.log("Parent Category ID:", parent_category_id);
                 $.ajax({
-                    url: '<?= CONTROLLER_URL?>/sub-category/old-sub-category.php',
+                    url: '<?= CONTROLLER_URL ?>/sub-category/old-sub-category.php',
                     type: 'POST',
                     data: {
                         parent_category_id: parent_category_id
@@ -229,7 +233,7 @@
             e.preventDefault();
 
             let formData = new FormData(this);
-            let url = $('#categoryId').val() ? '<?= CONTROLLER_URL?>/categories/update-categories.php' : '<?= CONTROLLER_URL?>/categories/add-categories.php';
+            let url = $('#categoryId').val() ? '<?= CONTROLLER_URL ?>/categories/update-categories.php' : '<?= CONTROLLER_URL ?>/categories/add-categories.php';
 
             $.ajax({
                 url: url,
@@ -277,7 +281,7 @@
 
             let formData = new FormData(this);
             let subCategoryId = $('#subCategoryId').val();
-            let url = subCategoryId ? '<?= CONTROLLER_URL?>/sub-category/update-sub-categories.php' : '<?= CONTROLLER_URL?>/sub-category/add-sub-categories.php';
+            let url = subCategoryId ? '<?= CONTROLLER_URL ?>/sub-category/update-sub-categories.php' : '<?= CONTROLLER_URL ?>/sub-category/add-sub-categories.php';
 
             $.ajax({
                 url: url,
@@ -342,7 +346,7 @@
                 cancelButtonText: 'No'
             }).then((result) => {
                 if (result.isConfirmed) {
-                    let url = categoryType === 'Main Category' ? '<?= CONTROLLER_URL?>/categories/delete-categories.php' : '<?= CONTROLLER_URL?>/sub-category/delete-sub-category.php';
+                    let url = categoryType === 'Main Category' ? '<?= CONTROLLER_URL ?>/categories/delete-categories.php' : '<?= CONTROLLER_URL ?>/sub-category/delete-sub-category.php';
                     let dataKey = categoryType === 'Main Category' ? 'id' : 'subCategoryId';
 
                     $.ajax({
@@ -368,6 +372,6 @@
             });
         };
 
-       
+
     });
 </script>

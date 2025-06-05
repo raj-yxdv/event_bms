@@ -8,7 +8,7 @@ $sql = "SELECT * FROM sub_categories";
 
 // Add WHERE clause if category_id is provided
 if (!empty($category_id)) {
-    $sql .= " WHERE category_id = ?";   
+    $sql .= " WHERE category_id = ? AND id_deleted = 'N'";   
 }
 $sql .= " ORDER BY sub_category_name ASC";
 
