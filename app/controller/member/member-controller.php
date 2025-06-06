@@ -51,7 +51,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['todo']) && $_POST['to
 
     // Check for existing mobile number
     $mobile1_check = $conn->real_escape_string($_POST['mobile1']);
-    $mobileCheck = $conn->prepare("SELECT id FROM members WHERE mobile_1 = ?");
+    $mobileCheck = $conn->prepare("SELECT id FROM members WHERE mobile_1 = ? WHERE is_deleted = 'N'");
     if ($mobileCheck) {
         $mobileCheck->bind_param("s", $mobile1_check);
         $mobileCheck->execute();

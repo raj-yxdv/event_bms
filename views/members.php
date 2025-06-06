@@ -457,22 +457,24 @@ if (isset($_SESSION['alert'])) {
                     $('#editMember #family_count').val(familyCount);
 
                     if (familyCount > 0) {
+                        // Inside the editMember function, update the family members loop
                         familyMembers.forEach((fm, index) => {
                             let newFields = `
-                        <div class="row mb-2 family-member" id="member_${index + 1}">
-                            <div class="col-md-5">
-                                <input type="text" class="form-control" name="family_members[${index + 1}][name]" 
-                                    placeholder="Member Name" value="${fm.family_member_name || ''}" required>
-                            </div>
-                            <div class="col-md-5">
-                                <input type="tel" class="form-control family-mobile-number" name="family_members[${index + 1}][mobile]" 
-                                    placeholder="Member Mobile Number" value="${fm.family_member_mobile_no || ''}" required maxlength="10">
-                            </div>
-                            <div class="col-md-2">
-                                <button type="button" class="btn btn-danger btn-sm remove-member" data-id="member_${index + 1}">×</button>
-                            </div>
-                        </div>
-                        `;
+                                    <div class="row mb-2 family-member" id="member_${index + 1}">
+                                        <input type="hidden" name="family_members[${index + 1}][id]" value="${fm.family_member_id || ''}">
+                                        <div class="col-md-5">
+                                            <input type="text" class="form-control" name="family_members[${index + 1}][name]" 
+                                                placeholder="Member Name" value="${fm.family_member_name || ''}" required>
+                                        </div>
+                                        <div class="col-md-5">
+                                            <input type="tel" class="form-control family-mobile-number" name="family_members[${index + 1}][mobile]" 
+                                                placeholder="Member Mobile Number" value="${fm.family_member_mobile_no || ''}" required maxlength="10">
+                                        </div>
+                                        <div class="col-md-2">
+                                            <button type="button" class="btn btn-danger btn-sm remove-member" data-id="member_${index + 1}">×</button>
+                                        </div>
+                                    </div>
+                                `;
                             $('#editMember #familyFieldsContainer').append(newFields);
                         });
                     }
