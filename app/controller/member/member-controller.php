@@ -50,8 +50,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['todo']) && $_POST['to
     }
 
     // Check for existing mobile number
+
     $mobile1_check = $conn->real_escape_string($_POST['mobile1']);
-    $mobileCheck = $conn->prepare("SELECT id FROM members WHERE mobile_1 = ? WHERE is_deleted = 'N'");
+    $mobileCheck = $conn->prepare("SELECT id FROM members WHERE mobile_1 = ? AND is_deleted = 'N'");
     if ($mobileCheck) {
         $mobileCheck->bind_param("s", $mobile1_check);
         $mobileCheck->execute();
@@ -138,21 +139,23 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['todo']) && $_POST['to
                     $family_stmt = $conn->prepare("INSERT INTO family_members (member_id, name, mobile_no) VALUES (?, ?, ?)");
 
                     foreach ($family_members as $index => $family) {
-                        $family_name = $conn->real_escape_string($family['name']);
-                        $family_mobile = substr(trim($conn->real_escape_string($family['mobile'])), 0, 10);
+                        $family_name = $conn->real_escape_string(trim($family['name']));
+                        $family_mobile = isset($family['mobile']) ? substr(trim($conn->real_escape_string($family['mobile'])), 0, 10) : '';
 
+                        // Name is required
                         if (empty($family_name)) {
                             $family_errors["family_members_{$index}_name"] = "Family member name is required.";
                         }
 
-                        if (!preg_match("/^[0-9]{10}$/", $family_mobile)) {
+                        // Mobile is optional, but if provided must be valid
+                        if (!empty($family_mobile) && !preg_match("/^[0-9]{10}$/", $family_mobile)) {
                             $family_errors["family_members_{$index}_mobile"] = "Invalid mobile format.";
                         }
 
-                        // Store validated data for later insert if no errors
+                        // Store validated data
                         $valid_family_members[] = [
                             'name' => $family_name,
-                            'mobile' => $family_mobile
+                            'mobile' => !empty($family_mobile) ? $family_mobile : null
                         ];
                     }
 
@@ -166,7 +169,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['todo']) && $_POST['to
                     $family_stmt->close();
                 }
             }
-
 
             // Commit transaction
             $conn->commit();

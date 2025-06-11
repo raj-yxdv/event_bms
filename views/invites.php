@@ -1546,6 +1546,197 @@
                 });
             });
 
+            // $(document).off('click', '.add-family-member').on('click', '.add-family-member', function(e) {
+            //     e.preventDefault();
+            //     const memberId = $(this).data('member-id');
+            //     const $modal = $("#addMemberModal");
+            //     $modal.modal("show");
+            //     $modal.find('#memberId').val(memberId);
+            //     $modal.find('#addMemberForm')[0].reset();
+            //     $modal.find('#familyFieldsContainer').empty();
+            //     $modal.find('#family_count').val('0');
+
+            //     $('#addFamilyBtn').off('click').on('click', function() {
+            //         let $container = $modal.find("#familyFieldsContainer");
+            //         let familyCount = parseInt($modal.find("#family_count").val()) || 0;
+            //         if (familyCount <= 0) {
+            //             $container.empty().html("<p>Please enter a valid number greater than 0.</p>");
+            //             return;
+            //         }
+            //         let existingFields = $container.find(".family-member").length;
+            //         if (familyCount > existingFields) {
+            //             for (let i = existingFields + 1; i <= familyCount; i++) {
+            //                 $container.append(`
+            //                     <div class="row mb-2 family-member" id="member_${i}">
+            //                         <div class="col-md-5">
+            //                             <input type="text" class="form-control" name="family_members[${i}][name]" placeholder="Member Name" >
+            //                         </div>
+            //                        <div class="col-md-5">
+            //                             <input type="tel" class="form-control" name="family_members[${i}][mobile_no]"
+            //                                 placeholder="Member Mobile Number"
+            //                                  >
+            //                             <div class="invalid-feedback">Please enter a valid 10-digit mobile number.</div>
+            //                         </div>
+            //                         <div class="col-md-2">
+            //                             <button type="button" class="btn btn-danger btn-sm remove-member" data-id="member_${i}">×</button>
+            //                         </div>
+            //                     </div>
+            //                 `);
+            //             }
+            //         } else if (familyCount < existingFields) {
+            //             for (let i = existingFields; i > familyCount; i--) {
+            //                 $container.find(`#member_${i}`).remove();
+            //             }
+            //         }
+            //         $modal.find("#family_count").val($container.find(".family-member").length);
+            //     });
+
+            //     $modal.off('click', '.remove-member').on('click', '.remove-member', function() {
+            //         let $row = $(this).closest('.family-member');
+            //         let id = $(this).data('id');
+            //         $modal.find(`#${id}`).remove();
+            //         let remainingCount = $modal.find(".family-member").length;
+            //         $modal.find("#family_count").val(remainingCount);
+            //     });
+
+            //     // Real-time validation for mobile input
+            //     $(document).on('input', '.mobile-input', function() {
+            //         const $input = $(this);
+            //         const value = $input.val().trim();
+
+            //         if (/^\d{10}$/.test(value)) {
+            //             $input.removeClass('is-invalid');
+            //         } else {
+            //             $input.addClass('is-invalid');
+            //         }
+            //     });
+
+            //     $(document).on('input', 'input[name^="family_members"][name$="[mobile_no]"]', function() {
+            //         const $input = $(this);
+            //         const value = $input.val().trim();
+            //         console.log('Mobile input:', value);
+            //         if (/^\d{10}$/.test(value)) {
+            //             $input.removeClass('is-invalid');
+            //             $input.next('.invalid-feedback').hide();
+            //         } else {
+            //             $input.addClass('is-invalid');
+            //             $input.next('.invalid-feedback').show();
+            //         }
+            //     });
+            //     $('#addMemberForm').off('submit').on('submit', function(e) {
+            //         e.preventDefault();
+            //         let selectedEventId = $('#eventSelect').val();
+            //         let $form = $(this);
+
+            //         // Clear previous validation states
+            //         $form.find('.form-control').removeClass('is-invalid');
+            //         $form.find('.invalid-feedback').hide();
+
+            //         // Check HTML5 validation
+            //         if (!$form[0].checkValidity()) {
+            //             $form[0].reportValidity();
+            //             return;
+            //         }
+
+            //         let formData = $form.serializeArray();
+            //         let dataToSend = {
+            //             memberid: $('#memberId').val(),
+            //             family_count: $('#family_count').val(),
+            //             family_members: [],
+            //         };
+
+            //         if ($('#addToMainTable').prop('checked')) {
+            //             dataToSend.status = 'permanent';
+            //         } else {
+            //             dataToSend.status = 'temporary';
+            //             dataToSend.event_id = selectedEventId;
+            //         }
+
+            //         // Parse form data into family_members array
+            //         formData.forEach(item => {
+            //             let match = item.name.match(/family_members\[(\d+)\]\[(name|mobile_no)\]/);
+            //             if (match) {
+            //                 let index = parseInt(match[1]);
+            //                 let field = match[2];
+            //                 if (!dataToSend.family_members[index]) {
+            //                     dataToSend.family_members[index] = {};
+            //                 }
+            //                 dataToSend.family_members[index][field] = item.value.trim();
+            //             }
+            //         });
+
+            //         // Validate family members
+            //         let isValid = true;
+            //         dataToSend.family_members = dataToSend.family_members.filter((member, index) => {
+            //             if (!member || !member.name || !member.mobile_no) return false;
+
+            //             const $mobileInput = $(`[name="family_members[${index}][mobile_no]"]`);
+            //             if (!/^\d{10}$/.test(member.mobile_no)) {
+            //                 isValid = false;
+            //                 $mobileInput.addClass('is-invalid');
+            //                 $mobileInput.next('.invalid-feedback').show();
+            //                 return false;
+            //             } else {
+            //                 $mobileInput.removeClass('is-invalid');
+            //                 $mobileInput.next('.invalid-feedback').hide();
+            //             }
+            //             return true;
+            //         });
+
+            //         if (!isValid || dataToSend.family_members.length === 0) {
+            //             if (dataToSend.family_members.length === 0) {
+            //                 Swal.fire({
+            //                     icon: 'warning',
+            //                     title: 'Validation Error',
+            //                     text: 'Please add at least one valid family member.'
+            //                 });
+            //             }
+            //             return;
+            //         }
+
+            //         // Proceed with AJAX
+            //         $.ajax({
+            //             url: '<?= CONTROLLER_URL ?>/invites/add-family-members.php',
+            //             type: 'POST',
+            //             data: JSON.stringify(dataToSend),
+            //             contentType: 'application/json',
+            //             dataType: 'json',
+            //             success: function(response) {
+            //                 if (response.status === 'success') {
+            //                     const newlyAddedFamilyMembers = response.family_members;
+
+            //                     Swal.fire({
+            //                         icon: 'success',
+            //                         title: 'Success',
+            //                         text: 'Family members added successfully!',
+            //                         timer: 2000,
+            //                         timerProgressBar: true,
+            //                         showConfirmButton: false
+            //                     });
+
+            //                     $('#addMemberModal').modal('hide');
+            //                     updateMemberRow(dataToSend.memberid, newlyAddedFamilyMembers);
+            //                 } else {
+            //                     Swal.fire({
+            //                         icon: 'error',
+            //                         title: 'Error',
+            //                         text: response.message || 'Failed to add family members'
+            //                     });
+            //                 }
+            //             },
+            //             error: function(xhr, status, error) {
+            //                 Swal.fire({
+            //                     icon: 'error',
+            //                     title: 'Error',
+            //                     text: 'An error occurred while adding family members: ' + error
+            //                 });
+            //             }
+            //         });
+            //     });
+
+
+            // });
+
             $(document).off('click', '.add-family-member').on('click', '.add-family-member', function(e) {
                 e.preventDefault();
                 const memberId = $(this).data('member-id');
@@ -1567,21 +1758,19 @@
                     if (familyCount > existingFields) {
                         for (let i = existingFields + 1; i <= familyCount; i++) {
                             $container.append(`
-                                <div class="row mb-2 family-member" id="member_${i}">
-                                    <div class="col-md-5">
-                                        <input type="text" class="form-control" name="family_members[${i}][name]" placeholder="Member Name" >
-                                    </div>
-                                   <div class="col-md-5">
-                                        <input type="tel" class="form-control" name="family_members[${i}][mobile_no]"
-                                            placeholder="Member Mobile Number" maxlength="10"
-                                             required>
-                                        <div class="invalid-feedback">Please enter a valid 10-digit mobile number.</div>
-                                    </div>
-                                    <div class="col-md-2">
-                                        <button type="button" class="btn btn-danger btn-sm remove-member" data-id="member_${i}">×</button>
-                                    </div>
-                                </div>
-                            `);
+                    <div class="row mb-2 family-member" id="member_${i}">
+                        <div class="col-md-5">
+                            <input type="text" class="form-control" name="family_members[${i}][name]" placeholder="Member Name">
+                        </div>
+                        <div class="col-md-5">
+                            <input type="tel" class="form-control" name="family_members[${i}][mobile_no]" placeholder="Member Mobile Number">
+                            <div class="invalid-feedback">Please enter a valid 10-digit mobile number.</div>
+                        </div>
+                        <div class="col-md-2">
+                            <button type="button" class="btn btn-danger btn-sm remove-member" data-id="member_${i}">×</button>
+                        </div>
+                    </div>
+                `);
                         }
                     } else if (familyCount < existingFields) {
                         for (let i = existingFields; i > familyCount; i--) {
@@ -1592,30 +1781,17 @@
                 });
 
                 $modal.off('click', '.remove-member').on('click', '.remove-member', function() {
-                    let $row = $(this).closest('.family-member');
                     let id = $(this).data('id');
                     $modal.find(`#${id}`).remove();
                     let remainingCount = $modal.find(".family-member").length;
                     $modal.find("#family_count").val(remainingCount);
                 });
 
-                // Real-time validation for mobile input
-                $(document).on('input', '.mobile-input', function() {
-                    const $input = $(this);
-                    const value = $input.val().trim();
-
-                    if (/^\d{10}$/.test(value)) {
-                        $input.removeClass('is-invalid');
-                    } else {
-                        $input.addClass('is-invalid');
-                    }
-                });
-
+                // Real-time validation for mobile input (optional, only validate if not empty)
                 $(document).on('input', 'input[name^="family_members"][name$="[mobile_no]"]', function() {
                     const $input = $(this);
                     const value = $input.val().trim();
-                    console.log('Mobile input:', value);
-                    if (/^\d{10}$/.test(value)) {
+                    if (value === '' || /^\d{10}$/.test(value)) {
                         $input.removeClass('is-invalid');
                         $input.next('.invalid-feedback').hide();
                     } else {
@@ -1623,6 +1799,7 @@
                         $input.next('.invalid-feedback').show();
                     }
                 });
+
                 $('#addMemberForm').off('submit').on('submit', function(e) {
                     e.preventDefault();
                     let selectedEventId = $('#eventSelect').val();
@@ -1668,10 +1845,10 @@
                     // Validate family members
                     let isValid = true;
                     dataToSend.family_members = dataToSend.family_members.filter((member, index) => {
-                        if (!member || !member.name || !member.mobile_no) return false;
+                        if (!member || !member.name) return false;
 
                         const $mobileInput = $(`[name="family_members[${index}][mobile_no]"]`);
-                        if (!/^\d{10}$/.test(member.mobile_no)) {
+                        if (member.mobile_no && !/^\d{10}$/.test(member.mobile_no)) {
                             isValid = false;
                             $mobileInput.addClass('is-invalid');
                             $mobileInput.next('.invalid-feedback').show();
@@ -1733,9 +1910,8 @@
                         }
                     });
                 });
-
-
             });
+
 
             $('#inviteButton').off('click').on('click', function() {
                 let selectedEventId = $('#eventSelect').val();

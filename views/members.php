@@ -468,7 +468,7 @@ if (isset($_SESSION['alert'])) {
                                         </div>
                                         <div class="col-md-5">
                                             <input type="tel" class="form-control family-mobile-number" name="family_members[${index + 1}][mobile]" 
-                                                placeholder="Member Mobile Number" value="${fm.family_member_mobile_no || ''}" required maxlength="10">
+                                                placeholder="Member Mobile Number" value="${fm.family_member_mobile_no || ''}" >
                                         </div>
                                         <div class="col-md-2">
                                             <button type="button" class="btn btn-danger btn-sm remove-member" data-id="member_${index + 1}">×</button>
@@ -651,7 +651,7 @@ if (isset($_SESSION['alert'])) {
                             <input type="text" class="form-control" name="family_members[${i}][name]" placeholder="Member Name" required>
                         </div>
                         <div class="col-md-5">
-                            <input type="tel" class="form-control family-mobile-number" name="family_members[${i}][mobile]" placeholder="Member Mobile Number" required maxlength="10">
+                            <input type="tel" class="form-control family-mobile-number" name="family_members[${i}][mobile]" placeholder="Member Mobile Number" >
                         </div>
                         <div class="col-md-2">
                             <button type="button" class="btn btn-danger btn-sm remove-member" data-id="member_${i}">×</button>
@@ -691,18 +691,29 @@ if (isset($_SESSION['alert'])) {
                 let name = $(this).find(`input[name="family_members[${index + 1}][name]"]`).val();
                 let mobile = $(this).find(`input[name="family_members[${index + 1}][mobile]"]`).val();
 
-                // Mobile number validation (example: 10-digit mobile number)
-                let mobileRegex = /^[0-9]{10}$/; // Adjust this regex as needed for your mobile format
-                if (!mobileRegex.test(mobile)) {
-                    isValid = false;
-                    $(this).find(`input[name="family_members[${index + 1}][mobile]"]`).addClass("is-invalid");
-                    $(this).find(`input[name="family_members[${index + 1}][mobile]"]`).after('<div class="invalid-feedback">Please enter a valid 10-digit mobile number.</div>');
+                let $mobileInput = $(this).find(`input[name="family_members[${index + 1}][mobile]"]`);
+                let mobileRegex = /^[0-9]{10}$/;
+
+                // Only validate if mobile is not empty
+                if (mobile) {
+                    if (!mobileRegex.test(mobile)) {
+                        isValid = false;
+                        $mobileInput.addClass("is-invalid");
+                        // Remove any existing feedback to avoid duplicates
+                        $mobileInput.next(".invalid-feedback").remove();
+                        $mobileInput.after('<div class="invalid-feedback">Please enter a valid 10-digit mobile number.</div>');
+                    } else {
+                        $mobileInput.removeClass("is-invalid");
+                        $mobileInput.next(".invalid-feedback").remove();
+                    }
                 } else {
-                    $(this).find(`input[name="family_members[${index + 1}][mobile]"]`).removeClass("is-invalid");
-                    $(this).find(`input[name="family_members[${index + 1}][mobile]"]`).next(".invalid-feedback").remove();
+                    // If mobile is empty, remove any previous error styling/feedback
+                    $mobileInput.removeClass("is-invalid");
+                    $mobileInput.next(".invalid-feedback").remove();
                 }
 
-                if (name && mobile && mobileRegex.test(mobile)) {
+                // Push only if name is provided
+                if (name) {
                     familyMembers.push({
                         name: name,
                         mobile: mobile

@@ -94,12 +94,12 @@ try {
 
     if (isset($_POST['family_members']) && is_array($_POST['family_members'])) {
         $submittedIds = [];
-
         foreach ($_POST['family_members'] as $fm) {
             if (isset($fm['id']) && is_numeric($fm['id'])) {
                 $submittedIds[] = (int)$fm['id'];
             }
         }
+        
 
         // Step 1: Get existing IDs from DB
         $existingIdsResult = $conn->query("SELECT id FROM family_members WHERE member_id = $id AND is_deleted = 'N'");
@@ -107,12 +107,36 @@ try {
 
         $submittedExistingIds = [];
 
+        // foreach ($_POST['family_members'] as $fm) {
+        //     $name = htmlspecialchars(trim($fm['name']));
+        //     $mobile = htmlspecialchars(trim($fm['mobile']));
+        //     $familyMemberId = isset($fm['id']) && is_numeric($fm['id']) ? (int)$fm['id'] : null;
+
+        //     if (empty($name) || empty($mobile)) continue;
+
+        //     if ($familyMemberId && in_array($familyMemberId, $existingIds)) {
+        //         // Update existing record
+        //         $updateFM = $conn->prepare("UPDATE family_members SET name = ?, mobile_no = ? WHERE id = ? AND member_id = ?");
+        //         $updateFM->bind_param("ssii", $name, $mobile, $familyMemberId, $id);
+        //         $updateFM->execute();
+        //         $updateFM->close();
+
+        //         $submittedExistingIds[] = $familyMemberId;
+        //     } elseif (is_null($familyMemberId)) {
+        //         // Insert new record only if there's no ID (new entry)
+        //         $insertFM = $conn->prepare("INSERT INTO family_members (member_id, name, mobile_no) VALUES (?, ?, ?)");
+        //         $insertFM->bind_param("iss", $id, $name, $mobile);
+        //         $insertFM->execute();
+        //         $insertFM->close();
+        //     }
+        // }
+
         foreach ($_POST['family_members'] as $fm) {
-            $name = htmlspecialchars(trim($fm['name']));
-            $mobile = htmlspecialchars(trim($fm['mobile']));
+            $name = htmlspecialchars(trim($fm['name'] ?? ''));
+            $mobile = htmlspecialchars(trim($fm['mobile'] ?? ''));
             $familyMemberId = isset($fm['id']) && is_numeric($fm['id']) ? (int)$fm['id'] : null;
 
-            if (empty($name) || empty($mobile)) continue;
+            if (empty($name)) continue; // Name is mandatory, mobile is optional
 
             if ($familyMemberId && in_array($familyMemberId, $existingIds)) {
                 // Update existing record
@@ -123,13 +147,14 @@ try {
 
                 $submittedExistingIds[] = $familyMemberId;
             } elseif (is_null($familyMemberId)) {
-                // Insert new record only if there's no ID (new entry)
+                // Insert new record
                 $insertFM = $conn->prepare("INSERT INTO family_members (member_id, name, mobile_no) VALUES (?, ?, ?)");
                 $insertFM->bind_param("iss", $id, $name, $mobile);
                 $insertFM->execute();
                 $insertFM->close();
             }
         }
+
 
         // Step 3: Soft-delete any records not in submitted existing IDs
         $deletedIds = array_diff($existingIds, $submittedExistingIds);
