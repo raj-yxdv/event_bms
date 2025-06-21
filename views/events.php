@@ -44,7 +44,7 @@
     </div>
 
     <!-- Modal -->
-    <div class="modal fade" id="addEventModal" tabindex="-1" aria-labelledby="addEventModalLabel" aria-hidden="true">
+    <div class="modal fade" id="addEventModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="addEventModalLabel" aria-hidden="true">
         <div class="modal-dialog">
             <div class="modal-content">
                 <div class="modal-header">
@@ -58,7 +58,7 @@
         </div>
     </div>
 
-    <div class="modal fade" id="editEventModal" tabindex="-1" aria-labelledby="editEventModalLabel" aria-hidden="true">
+    <div class="modal fade" id="editEventModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="editEventModalLabel" aria-hidden="true">
         <div class="modal-dialog">
             <div class="modal-content">
                 <div class="modal-header">
@@ -71,7 +71,7 @@
             </div>
         </div>
     </div>
-    <div class="modal fade" id="eventModal" tabindex="-1" aria-labelledby="eventModalLabel" aria-hidden="true">
+    <div class="modal fade" id="eventModal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false" aria-labelledby="eventModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-lg">
             <div class="modal-content">
                 <div class="modal-header">
@@ -303,7 +303,7 @@
                 },
                 dataType: "json",
                 success: function(data) {
-                    console.log("Received Data:", JSON.stringify(data, null, 2));
+                    // console.log("Received Data:", JSON.stringify(data, null, 2));
 
                     var counter = 1;
                     invitedMembersTable = $('#invitedMembersTable').DataTable({
@@ -389,7 +389,7 @@
 
                     $('#invitedMembersTable').off('click', '.download-member').on('click', '.download-member', function(e) {
                         e.preventDefault();
-                        console.log('Primary member download button clicked - Count:', $(this).data('clickCount') || 1);
+                        // console.log('Primary member download button clicked - Count:', $(this).data('clickCount') || 1);
                         $(this).data('clickCount', ($(this).data('clickCount') || 0) + 1);
 
                         const rowData = invitedMembersTable.row($(this).closest('tr')).data();
@@ -417,7 +417,7 @@
 
                     $('#invitedMembersTable').off('click', '.download-family-member').on('click', '.download-family-member', function(e) {
                         e.preventDefault();
-                        console.log('Family member download button clicked - Count:', $(this).data('clickCount') || 1);
+                        // console.log('Family member download button clicked - Count:', $(this).data('clickCount') || 1);
                         $(this).data('clickCount', ($(this).data('clickCount') || 0) + 1);
 
                         const $tr = $(this).closest('tr');
@@ -433,8 +433,8 @@
 
                         const rowData = parentRow ? parentRow.data() : null;
 
-                        console.log('Parent Row Data:', rowData);
-                        console.log('Family Member Index:', familyMemberIndex);
+                        // console.log('Parent Row Data:', rowData);
+                        // console.log('Family Member Index:', familyMemberIndex);
 
                         if (rowData && rowData.family_members && rowData.family_members[familyMemberIndex]) {
                             const familyMember = rowData.family_members[familyMemberIndex];
@@ -443,7 +443,7 @@
                                 contact_no: familyMember.contact || 'N/A',
                                 primary_member: rowData.contact_name || 'N/A'
                             };
-                            console.log('PDF Data:', memberData);
+                            // console.log('PDF Data:', memberData);
                             downloadPDF(
                                 memberData,
                                 `${familyMember.name || 'Unknown Family Member'}.pdf`
@@ -455,7 +455,7 @@
 
                     function downloadPDF(data, filename) {
                         try {
-                            console.log('Attempting to generate PDF with:', data, 'Filename:', filename);
+                            // console.log('Attempting to generate PDF with:', data, 'Filename:', filename);
                             const {
                                 jsPDF
                             } = window.jspdf;
@@ -482,7 +482,7 @@
                                 }
                             }
                             doc.save(filename);
-                            console.log('PDF saved successfully:', filename);
+                            // console.log('PDF saved successfully:', filename);
 
                             Swal.fire({
                                 title: "Success!",
@@ -533,7 +533,7 @@
 
                     $('#downloadSelected').off('click').on('click', function(e) {
                         e.preventDefault();
-                        console.log('Download selected button clicked');
+                        // console.log('Download selecte/d button clicked');
 
                         $('#invitedMembersTable .row-check:checked').each(function() {
                             const $tr = $(this).closest('tr');
@@ -641,7 +641,7 @@
                 data: $(this).serialize(), // Serialize the form data
                 dataType: "json",
                 success: function(response) {
-                    console.log(response); // Debugging the response
+                    // console.log(response); // Debugging the response
                     if (response.success) {
                         Swal.fire({
                             title: "Updated!",

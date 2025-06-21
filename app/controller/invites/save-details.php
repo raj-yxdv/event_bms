@@ -444,4 +444,3 @@ if (mysqli_stmt_num_rows($stmt_check) > 0) {
 // Close connection
 mysqli_stmt_close($stmt_check);
 mysqli_close($conn);
-?>

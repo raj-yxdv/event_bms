@@ -103,7 +103,7 @@
                 <label class="form-check-label" for="flexCheckDefault"> Remember Me </label>
               </div>
             </div>
-            <div class="col-4">
+            <div class="col-4 mt-2">
               <div class="d-grid gap-2">
                 <button type="submit" class="btn btn-primary">Sign In</button>
               </div>
@@ -121,10 +121,7 @@
           </a>
         </div> -->
         <!-- /.social-auth-links -->
-        <p class="mb-1"><a href="forgot-password.php">I forgot my password</a></p>
-        <p class="mb-0">
-          <a href="register.php" class="text-center"> Register a new membership </a>
-        </p>
+        <!-- <p class="mb-1"><a href="forgot-password.php">I forgot my password</a></p> -->
       </div>
       <!-- /.login-card-body -->
     </div>

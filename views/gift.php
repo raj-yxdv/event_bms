@@ -24,7 +24,7 @@
             <i class="bi bi-plus-lg"></i> Add
         </button>
     </div>
-    <div class="modal fade" id="giftModal" tabindex="-1" aria-labelledby="giftModalLabel" aria-hidden="true">
+    <div class="modal fade" id="giftModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="giftModalLabel" aria-hidden="true">
         <div class="modal-dialog">
             <div class="modal-content">
                 <div class="modal-header">
@@ -134,7 +134,7 @@
 
             let gift_name = $(this).data('gift_name');
             let select_event = $(this).data('select_event')
-            console.log("select_event", select_event);
+            // console.log("select_event", select_event);
             $('#select_event').val(select_event);
             $('#gift_name').val(gift_name);
             $('#addGiftButton').hide();
@@ -211,7 +211,8 @@
         $(document).on('click', '.delete-btn', function() {
             let giftId = $(this).data('id');
             // console.log("git id ", giftId);
-
+            // console.log("gift id ", giftId);
+            
             Swal.fire({
                 title: 'Are you sure?',
                 text: "You won't be able to revert this!",
@@ -271,7 +272,7 @@
                 dataType: 'json',
                 success: function(response) {
                     if (response.data) {
-                        console.log(response.data);
+                        // console.log(response.data);
                         $('#select_event').empty();
                         $('#select_event').append('<option value="">Select an Event</option>');
 

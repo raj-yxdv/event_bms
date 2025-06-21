@@ -70,19 +70,21 @@
         </div>
     </div>
     <div class="container">
-
         <div class="row mb-3 col-md-12">
             <div class="col-md-4">
                 <select id="eventSelect" class="form-select">
                     <option value="">Select an Event</option>
                 </select>
             </div>
-            <div class="col-md-3">
+            <div class="col-md-6">
                 <select id="giftFilter" class="form-select">
                     <option value="">Gift</option>
                 </select>
             </div>
-            <div class="col-md-3 d-flex justify-content-end">
+        </div>
+
+        <div class="row mb-3 col-md-12">
+            <div class="col-md-11 d-flex justify-content-end">
                 <button class="btn btn-primary" id="downloadPDF"><i class="fa fa-download"></i></button>
             </div>
         </div>
@@ -106,31 +108,31 @@
                 </select>
             </div>
             <div class="col-md-2">
-                <select id="eventPlaceFilter" class="form-select">
-                    <option value="">Place</option>
-                </select>
-            </div>
-            <div class="col-md-2">
                 <select id="placeFilter" class="form-select">
                     <option value="">Place</option>
                 </select>
             </div>
         </div>
-        <table id="reportsTable" class="table table-striped table-bordered">
-            <thead>
-                <tr>
-                    <th>Sr.No</th>
-                    <th>Family</th>
-                    <th>Family Member</th>
-                    <th>Mobile</th>
-                    <th>Category</th>
-                    <th>Sub Category</th>
-                    <th>Tiffin</th>
-                    <th>Gift</th>
-                </tr>
-            </thead>
-            <tbody></tbody>
-        </table>
+        <div id="noEventMessage" class="text-center" style="display: none; margin-top: 20px;">
+            <h4>Please select an event for data</h4>
+        </div>
+        <div id="reportsTableContainer">
+            <table id="reportsTable" class="table table-striped table-bordered" style="display: none;">
+                <thead>
+                    <tr>
+                        <th>Sr.No</th>
+                        <th>Family</th>
+                        <th>Family Member</th>
+                        <th>Mobile</th>
+                        <th>Category</th>
+                        <th>Sub Category</th>
+                        <th>Tiffin</th>
+                        <th>Gift</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
     </div>
 </main>
 
@@ -261,7 +263,7 @@
                                 const stayItems = [
                                     `Place: ${stay.place_name || stay.place || '-'}`,
                                     `Room No: ${stay.room_no || stay.room || '-'}`,
-                                    `Address: ${stay.address || '-'}`,
+                                    // `Address: ${stay.address || '-'}`,
                                     `Check-in: ${stay.check_in_date || stay.check_in || '-'}`,
                                     `Check-out: ${stay.check_out_date || stay.check_out || '-'}`,
                                 ];
@@ -339,18 +341,20 @@
                             let stayArray = [];
                             if (row.place_names) {
                                 const placeNames = row.place_names.split(',');
-                                const placeAddresses = (row.place_address || '').split(',');
+                                // const placeAddresses = (row.place_address || '').split(',');
                                 const placeRooms = (row.place_room_no || '').split(',');
                                 const checkIns = (row.check_in_date || '').split(',');
                                 const checkOuts = (row.check_out_date || '').split(',');
 
                                 stayArray = placeNames.map((place, index) => ({
                                     place_name: place.trim(),
-                                    address: (placeAddresses[index] || '').trim(),
+                                    // address: (placeAddresses[index] || '').trim(),
                                     room_no: (placeRooms[index] || '').trim(),
                                     check_in_date: (checkIns[index] || '').trim(),
                                     check_out_date: (checkOuts[index] || '').trim(),
                                 }));
+
+
                             }
 
                             tableBody.push([{
@@ -374,7 +378,7 @@
                                     fillColor: '#e0e0e0'
                                 },
                                 {
-                                    text: row.sub_cat_name || '',
+                                    text: row.sub_cat_name || 'N/A',
                                     fillColor: '#e0e0e0'
                                 },
                                 {
@@ -460,11 +464,12 @@
                         width: "150px"
                     },
                     {
-                        data: "category",
+                        data: "category_name",
                         width: "120px"
                     },
                     {
-                        data: "sub_cat_name",
+                        data: "sub_category_name",
+                        defaultContent: "N/A",
                         width: "120px"
                     },
                     {
@@ -473,6 +478,9 @@
                     },
                     {
                         data: "gift_names"
+                    }, {
+                        data: 'place_type_id',
+                        visible: false
                     }
                 ],
 
@@ -487,8 +495,7 @@
                     api.row(row).child(childRow).show();
                 },
 
-                "initComplete": function() {
-                }
+                "initComplete": function() {}
             });
 
             $.fn.dataTable.ext.search.push(
@@ -508,12 +515,6 @@
                     return (!selectedTiffin || selectedTiffin === '') ? true : tiffin === selectedTiffin;
                 },
                 function(settings, data, dataIndex) {
-                    let selectedEventPlace = $('#eventPlaceFilter').val();
-                    let rowData = reportsTable.row(dataIndex).data();
-                    let places = rowData.event_place ? rowData.event_place.split(',').map(p => p.trim()) : [];
-                    return (!selectedEventPlace || selectedEventPlace === '') ? true : places.includes(selectedEventPlace);
-                },
-                function(settings, data, dataIndex) {
                     let selectedPlace = $('#placeFilter').val();
                     let rowData = reportsTable.row(dataIndex).data();
                     let places = rowData.place_names ? rowData.place_names.split(',').map(p => p.trim()) : [];
@@ -528,8 +529,6 @@
             );
         }
 
-
-        // Format Arrival details as plain text for PDF
         function formatArrivalDetailsText(data) {
             const mode = data.arrival_transport_mode;
             let details = '';
@@ -567,31 +566,31 @@
             return details;
         }
 
-        // Format Stay details as plain text for PDF
         function formatStayDetailsText(data) {
             const places = (data.place_names || '-').split(',').map((place, index) => {
                 const categories = (data.place_category_names || '-').split(',');
                 return `${place.trim()} ${categories[index] || ''}`.trim();
             });
             const rooms = (data.place_room_no || '-').split(',');
-            const addresses = (data.place_address || '-').split(',');
+            // const addresses = (data.place_address || '-').split(',');
             const checkIns = (data.check_in_date || '-').split(',');
             const checkOuts = (data.check_out_date || '-').split(',');
-
-            const stayCount = Math.max(places.length, rooms.length, addresses.length, checkIns.length, checkOuts.length, contacts.length);
+            // addresses.length,
+            const stayCount = Math.max(places.length, rooms.length, checkIns.length, checkOuts.length);
             let stayDetails = '';
 
             if (stayCount <= 1) {
-                stayDetails = `Place: ${data.event_place || '-'}, Stay: ${places[0] || '-'}, Room: ${rooms[0] || '-'}, Address: ${addresses[0] || '-'}, Check in: ${checkIns[0] || '-'}, Check out: ${checkOuts[0] || '-'}`;
+                //  Address: ${addresses[0] || '-'},
+                stayDetails = `Place: ${data.event_place || '-'}, Stay: ${places[0] || '-'}, Room: ${rooms[0] || '-'}, Check in: ${checkIns[0] || '-'}, Check out: ${checkOuts[0] || '-'}`;
             } else {
+                //  Address: ${addresses[i] || '-'},
                 for (let i = 0; i < stayCount; i++) {
-                    stayDetails += `\n${i + 1} Place: ${places[i] || '-'}, Room: ${rooms[i] || '-'}, Address: ${addresses[i] || '-'}, Check in: ${checkIns[i] || '-'}, Check out: ${checkOuts[i] || '-'}`;
+                    stayDetails += `\n${i + 1} Place: ${places[i] || '-'}, Room: ${rooms[i] || '-'}, Check in: ${checkIns[i] || '-'}, Check out: ${checkOuts[i] || '-'}`;
                 }
             }
-            return stayDetails.trim(); // Remove any trailing whitespace
+            return stayDetails.trim();
         }
 
-        // Format Departure details as plain text for PDF
         function formatDepartureDetailsText(data) {
             const mode = data.departure_transport_mode;
             let details = '';
@@ -663,12 +662,11 @@
             if (stays.length === 0) return 'N/A';
 
             return stays.map((stay, i) => {
-                return `${i + 1}\nPlace: ${stay.place || '-'}\nRoom: ${stay.room || '-'}\nAddress: ${stay.address || '-'}\nCheck in: ${stay.check_in || '-'}\nCheck out: ${stay.check_out || '-'}`;
+                // \nAddress: ${stay.address || '-'}
+                return `${i + 1}\nPlace: ${stay.place || '-'}\nRoom: ${stay.room || '-'}\nCheck in: ${stay.check_in || '-'}\nCheck out: ${stay.check_out || '-'}`;
             }).join('\n\n');
         }
 
-
-        // HTML version for display in table
         function formatDetails(data) {
             const arrivalDetails = formatTransportDetails(data, 'arrival');
             const departureDetails = formatTransportDetails(data, 'departure');
@@ -678,12 +676,12 @@
                 return `${place.trim()} ${categories[index] || ''}`.trim();
             });
             const rooms = (data.place_room_no || '-').split(',');
-            const addresses = (data.place_address || '-').split(',');
+            // const addresses = (data.place_address || '-').split(',');
             const checkIns = (data.check_in_date || '-').split(',');
             const checkOuts = (data.check_out_date || '-').split(',');
 
-            const stayCount = Math.max(places.length, rooms.length, addresses.length, checkIns.length, checkOuts.length);
-
+            const stayCount = Math.max(places.length, rooms.length, checkIns.length, checkOuts.length);
+            // addresses.length,
             let stayDetails = '';
             if (stayCount <= 1) {
                 stayDetails = `
@@ -692,26 +690,30 @@
                         <li>Place: ${data.event_place || '-'}</li>
                         <li>Stay: ${places[0] || '-'}</li>
                         <li>Room: ${rooms[0] || '-'}</li>
-                        <li>Address: ${addresses[0] || '-'}</li>
                         <li>Check in: ${checkIns[0] || '-'}</li>
                         <li>Check out: ${checkOuts[0] || '-'}</li>
                     </ul>
                 </div>
             `;
+                // <li>Address: ${addresses[0] || '-'}</li>
             } else {
+                let allSamePlace = places.every(place => place === places[0]);
+
                 for (let i = 0; i < stayCount; i++) {
+                    let placeToShow = allSamePlace ? places[0] : (places[i] || '-');
+
                     stayDetails += `
-                    <div class="stay-block">
-                        <h4>${i + 1}</h4>
-                        <ul>
-                            <li>Place: ${places[i] || '-'}</li>
-                            <li>Room: ${rooms[i] || '-'}</li>
-                            <li>Address: ${addresses[i] || '-'}</li>
-                            <li>Check in: ${checkIns[i] || '-'}</li>
-                            <li>Check out: ${checkOuts[i] || '-'}</li>
-                        </ul>
-                    </div>
-                `;
+            <div class="stay-block">
+                <h4>${i + 1}</h4>
+                <ul>
+                    <li>Place: ${data.event_place || '-'}</li>
+                    <li>Stay: ${placeToShow}</li>
+                    <li>Room: ${rooms[i] || '-'}</li>
+                    <li>Check in: ${checkIns[i] || '-'}</li>
+                    <li>Check out: ${checkOuts[i] || '-'}</li>
+                </ul>
+            </div>
+            `;
                 }
             }
 
@@ -732,7 +734,7 @@
                     </table>
                 </td>
             </tr>
-        `;
+            `;
         }
 
         function formatTransportDetails(data, type) {
@@ -807,10 +809,6 @@
                 success: function(response) {
                     if (response.data) {
                         populateEventDropdown(response.data);
-                        const selectedEventId = $('#eventSelect').val();
-                        if (selectedEventId) {
-                            loadMembers(selectedEventId);
-                        }
                     }
                 },
                 error: function(xhr, status, error) {
@@ -819,38 +817,11 @@
             });
         }
 
-        // function populateEventDropdown(events) {
-        //     let $select = $('#eventSelect');
-        //     $select.empty();
-        //     const fragment = document.createDocumentFragment();
-        //     const defaultOption = $('<option value="all">All Events</option>')[0];
-        //     fragment.appendChild(defaultOption);
-        //     events.forEach(event => {
-        //         let eventDate = new Date(event.start_date);
-        //         let formattedDate = eventDate.toLocaleDateString('en-US', {
-        //             year: 'numeric',
-        //             month: 'short',
-        //             day: 'numeric'
-        //         });
-        //         let option = $(`<option value="${event.id}">${event.event_name} - ${formattedDate}</option>`)[0];
-        //         if (event.is_active === "YES") {
-        //             option.selected = true;
-        //         }
-        //         fragment.appendChild(option);
-        //     });
-        //     $select.append(fragment);
-        // }
-
         function populateEventDropdown(events) {
             let $select = $('#eventSelect');
             $select.empty();
             const fragment = document.createDocumentFragment();
-
-            // Create and append the default "All Events" option
-            const defaultOption = $('<option value="all" selected>All Events</option>')[0];
-            fragment.appendChild(defaultOption);
-
-            // Add the rest of the events
+            fragment.appendChild($('<option value="" selected>Select Events</option>')[0]);
             events.forEach(event => {
                 let eventDate = new Date(event.start_date);
                 let formattedDate = eventDate.toLocaleDateString('en-US', {
@@ -858,24 +829,25 @@
                     month: 'short',
                     day: 'numeric'
                 });
-
                 let option = $(`<option value="${event.id}">${event.event_name} - ${formattedDate}</option>`)[0];
                 fragment.appendChild(option);
             });
-
-            // Append the options to the select element
             $select.append(fragment);
         }
 
-
+        // In the loadMembers function, update the visibility logic:
         function loadMembers(eventId) {
             if (!eventId) {
-                $('#reportsTable').hide();
+                $('#reportsTableContainer').hide();
+                $('#noEventMessage').show();
                 if (reportsTable) {
                     reportsTable.clear().draw();
                 }
                 return;
             }
+
+            $('#noEventMessage').hide();
+            $('#reportsTableContainer').show();
 
             $.ajax({
                 url: '<?= CONTROLLER_URL ?>/reports/reports-contoller.php',
@@ -893,18 +865,23 @@
                         initializeDataTable();
                         $('#reportsTable').show();
                         reportsTable.clear().rows.add(response.data).draw();
-                        populatePlaceFilter(response.data);
-                        populateEventPlaceFilter(response.data);
-                        populateGiftFilter(response.data);
                     } else {
                         console.error('No valid data returned:', response);
+                        $('#reportsTable').hide();
+                        $('#noEventMessage').show();
                     }
                 },
                 error: function(xhr, status, error) {
                     console.error('AJAX error:', error);
+                    $('#reportsTable').hide();
+                    $('#noEventMessage').show();
                 }
             });
         }
+
+        // In the document ready function, initialize with:
+        $('#reportsTableContainer').hide();
+        $('#noEventMessage').show();
 
         function loadSubCategories() {
             $.ajax({
@@ -948,65 +925,79 @@
             });
         }
 
-        function populatePlaceFilter(data) {
-            let $select = $('#placeFilter');
-            $select.empty();
-            $select.append('<option value="">Stay</option>');
-            let uniquePlaces = new Set();
-            data.forEach(row => {
-                if (row.place_names) {
-                    row.place_names.split(',').forEach(place => uniquePlaces.add(place.trim()));
+        function loadEventPlaces() {
+            const eventId = $('#eventSelect').val();
+
+            $.ajax({
+                url: '<?= CONTROLLER_URL ?>/place/get-event-place-by-id.php',
+                type: 'POST',
+                data: {
+                    event_id: eventId
+                },
+                dataType: 'json',
+                success: function(response) {
+                    console.log(response);
+
+                    // Clear existing options
+                    $('#placeFilter').empty();
+
+                    // Add a default option
+                    $('#placeFilter').append('<option value="">Select Stay</option>');
+
+                    // Check if there is data to populate
+                    if (response.status === 'success' && Array.isArray(response.data)) {
+                        // Loop through each place and append it to the dropdown
+                        response.data.forEach(function(place) {
+                            $('#placeFilter').append('<option value="' + place.place_name + '">' + place.place_name + '</option>');
+                        });
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.log('AJAX error: ' + status + ' - ' + error);
                 }
-            });
-            uniquePlaces.forEach(place => {
-                $select.append(`<option value="${place}">${place}</option>`);
             });
         }
 
-        function populateEventPlaceFilter(data) {
-            let $select = $('#eventPlaceFilter');
-            $select.empty();
-            $select.append('<option value="">Event Place</option>');
-            let uniquePlaces = new Set();
-            data.forEach(row => {
-                if (row.event_place) {
-                    row.event_place.split(',').forEach(place => uniquePlaces.add(place.trim()));
-                }
-            });
-            uniquePlaces.forEach(eventPlace => {
-                $select.append(`<option value="${eventPlace}">${eventPlace}</option>`);
-            });
-        }
+        // function populatePlaceFilter(data) {
+        //     let $select = $('#placeFilter');
+        //     $select.empty();
+        //     $select.append('<option value="">Stay</option>');
+        //     let uniquePlaces = new Set();
+        //     data.forEach(row => {
+        //         if (row.place_names) {
+        //             row.place_names.split(',').forEach(place => uniquePlaces.add(place.trim()));
+        //         }
+        //     });
+        //     uniquePlaces.forEach(place => {
+        //         $select.append(`<option value="${place}">${place}</option>`);
+        //     });
+        // }
 
-        function populateGiftFilter(data) {
-            let $select = $('#giftFilter');
-            $select.empty();
-            let uniqueGifts = new Set();
-            data.forEach(row => {
-                if (row.gift_names) {
-                    row.gift_names.split(',').forEach(gift => uniqueGifts.add(gift.trim()));
-                }
-            });
-            let sortedGifts = Array.from(uniqueGifts).sort((a, b) => a.localeCompare(b));
-            sortedGifts.forEach(gift => {
-                $select.append(`<option value="${gift}">${gift}</option>`);
-            });
-            $select.trigger('change');
-        }
+
+        // function populateGiftFilter(data) {
+        //     let $select = $('#giftFilter');
+        //     $select.empty();
+        //     let uniqueGifts = new Set();
+        //     data.forEach(row => {
+        //         if (row.gift_names) {
+        //             row.gift_names.split(',').forEach(gift => uniqueGifts.add(gift.trim()));
+        //         }
+        //     });
+        //     let sortedGifts = Array.from(uniqueGifts).sort((a, b) => a.localeCompare(b));
+        //     sortedGifts.forEach(gift => {
+        //         $select.append(`<option value="${gift}">${gift}</option>`);
+        //     });
+        //     $select.trigger('change');
+        // }
 
         $('#eventSelect').on('change', function() {
             const eventId = $(this).val();
-            if (eventId) {
-                loadMembers(eventId);
-            } else {
-                $('#reportsTable').hide();
-                if (reportsTable) {
-                    reportsTable.clear().draw();
-                }
-            }
+            loadMembers(eventId);
+            loadGifts();
+            loadEventPlaces();
         });
 
-        $('#subCategoryFilter, #categoryFilter, #tiffinFilter, #placeFilter, #eventPlaceFilter, #giftFilter').on('change', function() {
+        $('#subCategoryFilter, #categoryFilter, #tiffinFilter, #placeFilter, #giftFilter').on('change', function() {
             if (reportsTable) {
                 reportsTable.draw();
             }
@@ -1014,7 +1005,7 @@
 
         $('#downloadPDF').on('click', function() {
             if (reportsTable && typeof reportsTable.button === 'function') {
-                reportsTable.button(0).trigger(); // Trigger the first button (pdfHtml5)
+                reportsTable.button(0).trigger();
             } else {
                 console.error('DataTable or Buttons extension not properly initialized:', reportsTable);
                 Swal.fire({
@@ -1028,6 +1019,50 @@
         loadEvents();
         loadSubCategories();
         loadCategories();
+
+        // Show the message initially since no event is selected
+        $('#noEventMessage').show();
+
+        function loadGifts() {
+            const eventId = $('#eventSelect').val();
+            if (!eventId) {
+                $('#giftCheckboxes').html('<p>Please select an event to see available gifts</p>');
+                return;
+            }
+
+            $.ajax({
+                url: '<?= CONTROLLER_URL ?>/gift/get-gift-by-id.php',
+                type: 'POST',
+                data: {
+                    event_id: eventId
+                },
+                dataType: 'json',
+                beforeSend: function() {
+                    $('#giftCheckboxes').html('<p>Loading gifts...</p>');
+                },
+                success: function(response) {
+                    $('#giftFilter').empty().append('<option value="">Gift</option>');
+
+                    if (response.success && response.data) {
+                        response.data.forEach(gift => {
+                            $('#giftFilter').append(`<option value="${gift.gift_name}">${gift.gift_name}</option>`);
+                        });
+
+                        // Refresh Select2 if used
+                        $('#giftFilter').trigger('change');
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error('Error loading gifts:', {
+                        status: status,
+                        error: error,
+                        responseText: xhr.responseText
+                    });
+                    $('#giftCheckboxes').html('<p>Error loading gifts: ' + (xhr.statusText || 'Unknown error') + '</p>');
+                }
+            });
+
+        }
 
         // OverlayScrollbars Configuration
         const SELECTOR_SIDEBAR_WRAPPER = '.sidebar-wrapper';

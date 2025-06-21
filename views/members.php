@@ -34,7 +34,7 @@ if (isset($_SESSION['alert'])) {
     </div>
 
     <!-- Add Member Modal -->
-    <div class="modal fade" id="addmember" tabindex="-1" aria-labelledby="addmemberLabel" aria-hidden="true">
+    <div class="modal fade" data-bs-backdrop="static" data-bs-keyboard="false" id="addmember" tabindex="-1" aria-labelledby="addmemberLabel" aria-hidden="true">
         <div class="modal-dialog modal-lg">
             <div class="modal-content">
                 <div class="modal-header">
@@ -49,7 +49,7 @@ if (isset($_SESSION['alert'])) {
     </div>
 
     <!-- Edit Member Modal -->
-    <div class="modal fade" id="editMember" tabindex="-1" aria-labelledby="editMemberLabel" aria-hidden="true">
+    <div class="modal fade" id="editMember" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="editMemberLabel" aria-hidden="true">
         <div class="modal-dialog modal-lg">
             <div class="modal-content">
                 <div class="modal-header">
@@ -64,7 +64,7 @@ if (isset($_SESSION['alert'])) {
     </div>
 
     <!-- View Member Details Modal -->
-    <div class="modal fade" id="viewMember" tabindex="-1" aria-labelledby="viewMemberLabel" aria-hidden="true">
+    <div class="modal fade" data-bs-backdrop="static" data-bs-keyboard="false" id="viewMember" tabindex="-1" aria-labelledby="viewMemberLabel" aria-hidden="true">
         <div class="modal-dialog modal-lg">
             <div class="modal-content" id="memberDetails">
                 <!-- Content will be dynamically inserted here -->
@@ -73,62 +73,72 @@ if (isset($_SESSION['alert'])) {
     </div>
 
     <!-- Members Table -->
-    <div class="container mt-4">
-        <table id="memberTable" class="table table-striped table-bordered">
-            <thead>
-                <tr>
-                    <th>Sr No</th>
-                    <th>Name</th>
-                    <th>Mobile</th>
-                    <th>Email</th>
-                    <th>Road</th>
-                    <th>City</th>
-                    <th>State</th>
-                    <th>Action</th>
-                </tr>
-            </thead>
-            <tbody>
-                <?php
-                $sql = "SELECT 
+    <!-- Members Table -->
+    <div class="container mt-2">
+        <!-- <div class="table-responsive"> -->
+            <table id="memberTable" class="table table-striped table-bordered">
+                <thead>
+                    <tr>
+                        <th>Sr No</th>
+                        <th>Name</th>
+                        <!-- <th>Email</th> -->
+                        <th>Mobile</th>
+                        <th>Road</th>
+                        <th>City</th>
+                        <th>State</th>
+                        <th>Station</th>
+                        <th>Category</th>
+                        <th>Subcategory</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php
+                    $sql = "SELECT 
                             members.*,
                             members.id AS member_id,
                             states.*,
-                            categories.*
+                            categories.category_name,
+                            sub_categories.sub_category_name
                         FROM 
                             members 
                         LEFT JOIN states ON members.state_id = states.id
                         LEFT JOIN categories ON members.category_id = categories.id
+                        LEFT JOIN sub_categories ON members.sub_category_id = sub_categories.id
                         WHERE 
                             members.is_deleted = 'N'
                         ";
+                    $result = mysqli_query($conn, $sql);
+                    $members = mysqli_fetch_all($result, MYSQLI_ASSOC);
+                    $srNo = 1;
+                    foreach ($members as $member) {
+                        $full_name = trim("{$member['first_name']} {$member['middle_name']} {$member['last_name']}");
+                        $mobile = !empty($member['mobile_2']) ? "{$member['mobile_1']}" : $member['mobile_1'];
+                        $road = !empty($member['road']) ? $member['road'] : 'N/A';
+                        $email = !empty($member['email']) ? $member['email'] : 'N/A';
+                        echo "<tr>
+                        <td>{$srNo}</td>
+                        <td class='member-name' style='color: blue;' onclick='viewMember({$member['member_id']})'><u>{$full_name}</u></td>   
+                        <td>{$mobile}</td>
+                        <td>{$road}</td>
+                        <td>{$member['city_name']}</td>
+                        <td>{$member['name']}</td>
+                        <td>{$member['station']}</td>
+                        <td>" . ($member['category_name'] ?? 'N/A') . "</td>
+                        <td>" . ($member['sub_category_name'] ?? 'N/A') . "</td>
+                        <td>
+                            <button type='button' class='btn btn-sm btn-warning' onclick='editMember({$member['member_id']})'><i class='fa fa-edit'></i></button>
+                            <button class='btn btn-sm btn-danger' onclick='deleteMember({$member['member_id']})'><i class='fa fa-trash'></i></button>
+                        </td>
+                    </tr>";
+                        $srNo++;
+                    }
+                                            // <td>{$email}</td>                         
 
-                $result = mysqli_query($conn, $sql);
-                $members = mysqli_fetch_all($result, MYSQLI_ASSOC);
-                $srNo = 1;
-                foreach ($members as $member) {
-                    $full_name = trim("{$member['first_name']} {$member['middle_name']} {$member['last_name']}");
-                    $mobile = !empty($member['mobile_2']) ? "{$member['mobile_1']}/{$member['mobile_2']}" : $member['mobile_1'];
-                    $email = !empty($member['email']) ? $member['email'] : 'N/A';
-                    $road = !empty($member['road']) ? $member['road'] : 'N/A';
-
-                    echo "<tr>
-                            <td>{$srNo}</td>
-                            <td class='member-name' onclick='viewMember({$member['member_id']})'>{$full_name}</td>                            
-                            <td>{$mobile}</td>
-                            <td>{$email}</td>
-                            <td>{$road}</td>
-                            <td>{$member['city_name']}</td>
-                            <td>{$member['name']}</td>
-                            <td>
-                                <button type='button' class='btn btn-sm btn-warning' onclick='editMember({$member['member_id']})'><i class='fa fa-edit'></i></button>
-                                <button class='btn btn-sm btn-danger' onclick='deleteMember({$member['member_id']})'><i class='fa fa-trash'></i></button>
-                            </td>
-                          </tr>";
-                    $srNo++;
-                }
-                ?>
-            </tbody>
-        </table>
+                    ?>
+                </tbody>
+            </table>
+        <!-- </div> -->
     </div>
 </main>
 <?php include 'layout/footer.php'; ?>
@@ -143,103 +153,24 @@ if (isset($_SESSION['alert'])) {
             showConfirmButton: false
         });
     <?php endif; ?>
-
     $(document).ready(function() {
-        // Initialize DataTable
         $('#memberTable').DataTable({
-            "paging": true,
-            "searching": true,
-            "ordering": true,
-            "responsive": true,
-            "lengthMenu": [
-                [10, 25, 50, 100, 250 - 1],
+            paging: true,
+            searching: true,
+            ordering: true,
+            responsive: true,
+            lengthMenu: [
+                [10, 25, 50, 100, 250, -1],
                 [10, 25, 50, 100, 250, "All"]
             ],
-            "language": {
-                "lengthMenu": "Show _MENU_ entries"
-            }
-        });
+            language: {
+                lengthMenu: "Show _MENU_ entries"
+            },responsive: true
 
-        // Category change handler for both add and edit forms
-        $('.membersubcategory, #editMember #category_id').change(function() {
-            let categoryId = $(this).val();
-            let $subCategory = $(this).closest('form').find('#subCategory_id');
-
-            if (categoryId) {
-                $.ajax({
-                    url: '<?= CONTROLLER_URL ?>/member/get_subcategories.php',
-                    type: 'POST',
-                    data: {
-                        category_id: categoryId
-                    },
-                    dataType: 'json',
-                    success: function(response) {
-                        console.log('Subcategories response on change:', response);
-                        if (response.status === 'success') {
-                            $subCategory.empty();
-                            $subCategory.append(
-                                '<option value="">Select Sub Category</option>');
-
-                            $.each(response.data, function(index, subcategory) {
-                                $subCategory.append(
-                                    $('<option>')
-                                    .val(subcategory.id)
-                                    .text(subcategory.sub_category_name)
-                                    .data('subcategory', subcategory)
-                                );
-                            });
-                        } else {
-                            console.log('No success status in subcategory response');
-                        }
-                    },
-                    error: function(xhr, status, error) {
-                        console.log('Error loading subcategories:', error);
-                    }
-                });
-            } else {
-                $subCategory.empty();
-                $subCategory.append('<option value="">Select Sub Category</option>');
-            }
-        });
-
-        // Subcategory change handler
-        $('#subCategory_id').on('change', function() {
-            let selectedSubcategoryData = $(this).find(':selected').data('subcategory');
-            console.log('Full subcategory data:', selectedSubcategoryData);
-        });
-
-        // Reset Add Member Modal on Close
-        $('#addmember').on('hidden.bs.modal', function() {
-            $(this).find('form')[0].reset();
-            $('#subCategory_id').empty();
-            $('#subCategory_id').append('<option value="">Select Sub Category</option>');
-            $('#addmember #familyFieldsContainer').empty();
-            $('#addmember #family_count').val('');
-            // Clear validation states
-            $(this).find('.is-invalid').removeClass('is-invalid');
-            $(this).find('.invalid-feedback').remove();
-        });
-
-        // Reset Edit Member Modal on Close
-        $('#editMember').on('hidden.bs.modal', function() {
-            $(this).find('form')[0].reset();
-            $('#editMember #subCategory_id').empty();
-            $('#editMember #subCategory_id').append('<option value="">Select Sub Category</option>');
-            $('#editMember #familyFieldsContainer').empty();
-            $('#editMember #family_count').val('');
-            $('#editMember #memberid').val('');
-            $('#editMember #updateMemberButton').hide();
-            $('#editMember #addMemberButton').show();
-            // Clear validation states
-            $(this).find('.is-invalid').removeClass('is-invalid');
-            $(this).find('.invalid-feedback').remove();
-        });
-
-        // Reset View Member Modal on Close
-        $('#viewMember').on('hidden.bs.modal', function() {
-            $('#memberDetails').empty();
         });
     });
+
+
 
     // View Member Function
     function viewMember(id) {
@@ -251,7 +182,7 @@ if (isset($_SESSION['alert'])) {
             },
             dataType: 'json',
             success: function(response) {
-                console.log("View member response:", response);
+                // console.log("View member response:", response);
 
                 if (response.status === 'success') {
                     let memberData = response.data;
@@ -266,7 +197,7 @@ if (isset($_SESSION['alert'])) {
                     }
 
                     let member = memberData[0];
-                    console.log("Member data:", member);
+                    // console.log("Member data:", member);
 
                     let detailsHtml = `
                 <div class="card">
@@ -419,6 +350,8 @@ if (isset($_SESSION['alert'])) {
                     $('#editMember #city_name').val(member.city_name);
                     $('#editMember #state_id').val(member.state_id);
                     $('#editMember #pincode').val(member.pincode);
+                    $('#editMember #station').val(member.station);
+
 
                     let $subCategory = $('#editMember #subCategory_id');
                     $subCategory.empty();

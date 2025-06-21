@@ -168,6 +168,40 @@ if (isset($_SESSION['alert'])) {
         //         });
         //     });
         // }
+        // function loadEvents(selectedEventId = null) {
+        //     return new Promise((resolve, reject) => {
+        //         $.ajax({
+        //             url: '<?= CONTROLLER_URL ?>/event/get-events.php',
+        //             type: 'POST',
+        //             dataType: 'json',
+        //             success: function(response) {
+        //                 if (response.data) {
+        //                     $('.selectEvent').empty();
+        //                     $('.selectEvent').append('<option value="">Select an Event</option>');
+
+        //                     var today = new Date();
+        //                     today.setHours(0, 0, 0, 0);
+
+        //                     response.data.forEach(function(event) {
+        //                         var eventDate = new Date(event.start_date);
+        //                         if (!isNaN(eventDate) && eventDate >= today) {
+        //                             var selected = (event.id == selectedEventId) ? 'selected' : '';
+        //                             $('.selectEvent').append('<option value="' + event.id + '" ' + selected + '>' + event.event_name + '</option>');
+        //                         }
+        //                     });
+        //                     resolve(response);
+        //                 } else {
+        //                     reject("No event data found");
+        //                 }
+        //             },
+        //             error: function(xhr, status, error) {
+        //                 console.log("Error fetching events:", error);
+        //                 reject(error);
+        //             }
+        //         });
+        //     });
+        // }
+
         function loadEvents(selectedEventId = null) {
             return new Promise((resolve, reject) => {
                 $.ajax({
@@ -183,8 +217,10 @@ if (isset($_SESSION['alert'])) {
                             today.setHours(0, 0, 0, 0);
 
                             response.data.forEach(function(event) {
-                                var eventDate = new Date(event.start_date);
-                                if (!isNaN(eventDate) && eventDate >= today) {
+                                var endDate = new Date(event.end_date);
+                                endDate.setHours(0, 0, 0, 0); // Ensure end date is comparable
+
+                                if (!isNaN(endDate) && endDate >= today) {
                                     var selected = (event.id == selectedEventId) ? 'selected' : '';
                                     $('.selectEvent').append('<option value="' + event.id + '" ' + selected + '>' + event.event_name + '</option>');
                                 }
@@ -201,7 +237,6 @@ if (isset($_SESSION['alert'])) {
                 });
             });
         }
-
 
 
 
@@ -266,8 +301,9 @@ if (isset($_SESSION['alert'])) {
             },
             "language": {
                 "lengthMenu": "Show _MENU_ Entries"
-            },order: [
-                [0  , "desc"]
+            },
+            order: [
+                [0, "desc"]
             ]
         });
 
@@ -466,7 +502,6 @@ if (isset($_SESSION['alert'])) {
 
         loadEvents();
         // Load place types on page load
-        loadPlaceTypes().then(() => {
-        }).catch(error => console.error('Initial load error:', error));
+        loadPlaceTypes().then(() => {}).catch(error => console.error('Initial load error:', error));
     });
 </script>
