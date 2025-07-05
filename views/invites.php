@@ -7,8 +7,7 @@
         overflow-x: unset;
     }
 
-    Table setup
-    .custom-responsive table {
+    Table setup .custom-responsive table {
         width: 100% !important;
         table-layout: auto;
         min-width: 1200px;
@@ -181,8 +180,8 @@
                     <tr>
                         <th id="selectAllCheckbox"><input type="checkbox" id="selectAll"></th>
                         <th>ID</th>
+                        <th style="background-color: E8E8E8;">Member Name</th>
                         <th>Family Name</th>
-                        <th>Member Name</th>
                         <th>Contact No</th>
                         <th>Category</th>
                         <th>Subcategory</th>
@@ -714,18 +713,26 @@
                         // "width": "5%"
                     },
                     {
+                        "data": 'contact_name',
+                        // "render": function(data) {
+                        //     let isInvited = invitedFamilyMembers.has(String(data.id));
+                        //     let invitedMark = isInvited ? '<i class="fas fa-check text-success me-2"></i>' : '';
+                        //     return invitedMark + data.contact_name;
+                        // },
+                        // "width": "7%"
+                        createdCell: (cell, rowData, rowIndex, colIndex, settings) => {
+                        // Apply red color and white text color for debited column
+                        $(cell).css({
+                            'color': 'black',
+                            'background-color': 'E8E8E8'
+                        });
+                    }
+                    },
+                    {
                         "data": "full_name",
                         // "width": "7%"
                     },
-                    {
-                        "data": null,
-                        "render": function(data) {
-                            let isInvited = invitedFamilyMembers.has(String(data.id));
-                            let invitedMark = isInvited ? '<i class="fas fa-check text-success me-2"></i>' : '';
-                            return invitedMark + data.contact_name;
-                        },
-                        // "width": "7%"
-                    },
+
                     {
                         "data": "contact_no",
                         // "width": "7%"
