@@ -70,15 +70,37 @@
             columns: [{
                     data: null,
                     render: function(data, type, row, meta) {
-                        return meta.row + 1;
+                        // return meta.row + 1;
+                        let eventDate = new Date(row.event_start_date);
+                        let today = new Date();
+                        today.setHours(0, 0, 0, 0);
+                        const isPast = !isNaN(eventDate) && eventDate < today;
+                        
+                        return `<span ${isPast ? 'class="text-muted"' : ''}>${meta.row + 1}</span>`;
                     }
                 },
                 {
                     data: "gift_name",
-                    width: "150px"
+                    width: "350px",
+                    render: function(data, type, row) {
+                        let eventDate = new Date(row.event_start_date);
+                        let today = new Date();
+                        today.setHours(0, 0, 0, 0);
+                        const isPast = !isNaN(eventDate) && eventDate < today;
+                        
+                        return `<span ${isPast ? 'class="text-muted"' : ''}>${data}</span>${isPast ? ' <span class="badge bg-secondary">Past</span>' : ''}`;
+                    }
                 },
                 {
-                    data: "event_name"
+                    data: "event_name",
+                    render: function(data, type, row) {
+                        let eventDate = new Date(row.event_start_date);
+                        let today = new Date();
+                        today.setHours(0, 0, 0, 0);
+                        const isPast = !isNaN(eventDate) && eventDate < today;
+                        
+                        return `<span ${isPast ? 'class="text-muted"' : ''}>${data}</span>`;
+                    }
                 },
                 {
                     data: null,
@@ -110,7 +132,8 @@
             language: {
                 processing: "Loading gifts...",
                 lengthMenu: "Show _MENU_ gifts per page",
-            },order: [[0, "desc"]],
+            },
+            // order: [[0, "desc"]],
         });
 
 

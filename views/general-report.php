@@ -56,51 +56,65 @@
         <div class="container-fluid">
             <div class="row">
                 <div class="col-sm-6">
-                    <h1 class="mb-0 mx-3">Reports</h1>
+                    <h1 class="mb-0 mx-3">General Reports</h1>
                 </div>
                 <div class="col-sm-6">
                     <ol class="breadcrumb float-sm-end">
                         <li class="breadcrumb-item">
                             <a href="index.php" style="color: #000000 !important; text-decoration: none;">Dashboard</a>
                         </li>
-                        <li class="breadcrumb-item active" aria-current="page">Reports</li>
+                        <li class="breadcrumb-item active" aria-current="page">General Reports</li>
                     </ol>
                 </div>
             </div>
         </div>
     </div>
     <div class="container">
+        
+        <div class="row mb-3 col-md-12">
+            <div class="col-md-11 d-flex justify-content-end">
+                <button class="btn btn-secondary me-2" id="clearFilters">Clear All Filters</button>
+                <button class="btn btn-success me-2" id="downloadExcel"><i class="fa fa-file-excel-o"></i></button>
+                <button class="btn btn-danger" id="downloadPDF"><i class="fa-solid fa-file-pdf"></i></button>
+            </div>
+        </div>
+
         <div class="row mb-3 col-md-12">
             <div class="col-md-4">
+                <label>Event</label>
                 <select id="eventSelect" class="form-select">
                     <option value="">Select an Event</option>
                 </select>
             </div>
             <div class="col-md-6">
+                <label>Gift</label>
                 <select id="giftFilter" class="form-select">
-                    <option value="">Gift</option>
+                    <option value="">Select Gift(s)</option>
                 </select>
             </div>
         </div>
 
         <div class="row mb-3 col-md-12">
-            <div class="col-md-11 d-flex justify-content-end">
-                <button class="btn btn-primary" id="downloadPDF"><i class="fa fa-download"></i></button>
+            <div class="col-md-3">
+                <label>Family Name</label>
+                <select id="familyNameFilter" class="form-select" style="width: 240px;">
+                    <option value="">Select Family Name</option>
+                </select>
             </div>
-        </div>
-
-        <div class="row col-md-12">
             <div class="col-md-2">
+                <label>Category</label>
                 <select id="categoryFilter" class="form-select">
-                    <option value="">Category</option>
+                    <option value="">Select Category</option>
                 </select>
             </div>
             <div class="col-md-3">
+                <label>Sub Category</label>
                 <select id="subCategoryFilter" class="form-select">
-                    <option value="">Sub Category</option>
+                    <option value="">Select Sub Category</option>
                 </select>
             </div>
             <div class="col-md-2">
+                <label>Tiffin</label>
                 <select id="tiffinFilter" class="form-select">
                     <option value="">Tiffin </option>
                     <option value="Yes">Yes</option>
@@ -108,11 +122,50 @@
                 </select>
             </div>
             <div class="col-md-2">
+                <label>Place</label>
                 <select id="placeFilter" class="form-select">
-                    <option value="">Place</option>
+                    <option value="">Select Place</option>
                 </select>
             </div>
         </div>
+
+        <div class="row mb-3 col-md-12">
+            <div class="col-md-3">
+                <label for="arrivalStartDate" class="form-label">Arrival Start Date</label>
+                <input type="date" id="arrivalStartDate" class="form-control">
+            </div>
+            <div class="col-md-3">
+                <label for="arrivalEndDate" class="form-label">Arrival End Date</label>
+                <input type="date" id="arrivalEndDate" class="form-control">
+            </div>
+            <div class="col-md-3">
+                <label for="departureStartDate" class="form-label">Departure Start Date</label>
+                <input type="date" id="departureStartDate" class="form-control">
+            </div>
+            <div class="col-md-3">
+                <label for="departureEndDate" class="form-label">Departure End Date</label>
+                <input type="date" id="departureEndDate" class="form-control">
+            </div>
+        </div>
+
+        <!-- <div class="row col-md-12">
+            <div class="col-md-2">
+                <select id="arrivalDateFilter" class="form-select">
+                    <option value="">Arrival</option>
+                    <option value="">Air</option>
+                    <option value="">Train</option>
+                    <option value="">Road</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select id="departureDateFilter" class="form-select">
+                    <option value="">Departure</option>
+                    <option value="">Air</option>
+                    <option value="">Train</option>
+                    <option value="">Road</option>
+                </select>
+            </div>
+        </div> -->
         <div id="noEventMessage" class="text-center" style="display: none; margin-top: 20px;">
             <h4>Please select an event for data</h4>
         </div>
@@ -121,8 +174,8 @@
                 <thead>
                     <tr>
                         <th>Sr.No</th>
-                        <th>Family</th>
-                        <th>Family Member</th>
+                        <th>Family Member Name</th>
+                        <th>Family Name</th>
                         <th>Mobile</th>
                         <th>Category</th>
                         <th>Sub Category</th>
@@ -150,6 +203,44 @@
             multiple: true,
             width: '100%'
         });
+
+        // Helper: Get effective arrival date string based on mode (DD-MM-YYYY)
+        function getEffectiveArrivalDate(rowData) {
+            if (!rowData) return '';
+            const mode = rowData.arrival_transport_mode || '';
+            switch (mode) {
+                case 'air':
+                    return rowData.arrival_air_date || rowData.arrival_date || '';
+                case 'train':
+                    return rowData.arrival_train_date || rowData.arrival_date || '';
+                case 'road':
+                    if (rowData.arrival_road_type === 'bus') {
+                        return rowData.arrival_bus_date || rowData.arrival_date || '';
+                    }
+                    return rowData.arrival_date || ''; // Self or unknown road
+                default:
+                    return rowData.arrival_date || '';
+            }
+        }
+
+        // Helper: Get effective departure date string based on mode (DD-MM-YYYY)
+        function getEffectiveDepartureDate(rowData) {
+            if (!rowData) return '';
+            const mode = rowData.departure_transport_mode || '';
+            switch (mode) {
+                case 'air':
+                    return rowData.departure_air_date || rowData.departure_date || '';
+                case 'train':
+                    return rowData.departure_train_date || rowData.departure_date || '';
+                case 'road':
+                    if (rowData.departure_road_type === 'bus') {
+                        return rowData.departure_bus_date || rowData.departure_date || '';
+                    }
+                    return rowData.departure_date || ''; // Self or unknown road
+                default:
+                    return rowData.departure_date || '';
+            }
+        }
 
         function initializeDataTable() {
             reportsTable = $('#reportsTable').DataTable({
@@ -299,12 +390,12 @@
                                 fillColor: '#d3d3d3'
                             },
                             {
-                                text: 'Family Name',
+                                text: 'Family Member Name',
                                 style: 'tableHeader',
                                 fillColor: '#d3d3d3'
                             },
                             {
-                                text: 'Member Name',
+                                text: 'Family Name',
                                 style: 'tableHeader',
                                 fillColor: '#d3d3d3'
                             },
@@ -362,11 +453,11 @@
                                     fillColor: '#e0e0e0'
                                 },
                                 {
-                                    text: row.last_name || '',
+                                    text: row.family_member_name || '',
                                     fillColor: '#e0e0e0'
                                 },
                                 {
-                                    text: row.family_member_name || '',
+                                    text: row.full_family_name || '',
                                     fillColor: '#e0e0e0'
                                 },
                                 {
@@ -374,11 +465,11 @@
                                     fillColor: '#e0e0e0'
                                 },
                                 {
-                                    text: row.category || '',
+                                    text: row.category_name || '',
                                     fillColor: '#e0e0e0'
                                 },
                                 {
-                                    text: row.sub_cat_name || 'N/A',
+                                    text: row.sub_category_name || 'N/A',
                                     fillColor: '#e0e0e0'
                                 },
                                 {
@@ -446,21 +537,281 @@
                             paddingBottom: () => 3
                         };
                     }
-                }],
+                },
+                // {
+                //     extend: 'excelHtml5',
+                //     text: 'Download Excel',
+                //     title: 'Event Report',
+                //     filename: 'Event_Report',
+                //     action: function (e, dt, button, config) {
+                //         const filteredData = dt.rows({ search: 'applied' }).data().toArray();
+                        
+                //         const header = [
+                //             'Sr.No',
+                //             'Family Member Name',
+                //             'Family Name',
+                //             'Mobile',
+                //             'Category',
+                //             'Sub Category',
+                //             'Tiffin',
+                //             'Gifts',
+                //             'Arrival Details',
+                //             'Stay Details',
+                //             'Departure Details'
+                //         ];
+                        
+                //         const body = filteredData.map((row, i) => [
+                //             i + 1, // Sr.No
+                //             row.family_member_name || '',
+                //             row.full_family_name || '',
+                //             row.family_member_mobile_no || '',
+                //             row.category_name || '',
+                //             row.sub_category_name || 'N/A',
+                //             row.tiffin || '',
+                //             row.gift_names || '',
+                //             formatArrivalDetailsText(row),
+                //             formatStayDetailsText(row),
+                //             formatDepartureDetailsText(row)
+                //         ]);
+                        
+                //         const ws_data = [header, ...body];
+                        
+                //         const wb = XLSX.utils.book_new();
+                //         const ws = XLSX.utils.aoa_to_sheet(ws_data);
 
+                //         // Auto-width columns based on content (no cap for full visibility)
+                //         const numCols = header.length;
+                //         const colWidths = new Array(numCols).fill(0);
+                //         ws_data.forEach(row => {
+                //             row.forEach((cell, col) => {
+                //                 const cellStr = (cell || '').toString();
+                //                 const len = cellStr.length;
+                //                 if (len > colWidths[col]) {
+                //                     colWidths[col] = len;
+                //                 }
+                //             });
+                //         });
+                //         ws['!cols'] = colWidths.map(w => ({ wch: w + 2 })); // +2 for padding, no cap
+
+                //         // Enable text wrapping for detail columns (indices 8,9,10) to handle multi-line
+                //         const detailCols = [8, 9, 10]; // 0-based: Arrival, Stay, Departure
+                //         for (let R = 0; R < ws_data.length; ++R) {
+                //             detailCols.forEach(C => {
+                //                 const cell_address = XLSX.utils.encode_cell({c: C, r: R});
+                //                 if (ws[cell_address]) {
+                //                     if (!ws[cell_address].s) ws[cell_address].s = {};
+                //                     ws[cell_address].s.wrapText = true;
+                //                 }
+                //             });
+                //         }
+
+                //         // Bold header style
+                //         const headerRange = XLSX.utils.decode_range(ws['!ref']);
+                //         for (let C = headerRange.s.c; C <= headerRange.e.c; ++C) {
+                //             const cell_address = XLSX.utils.encode_cell({c: C, r: 0});
+                //             if (!ws[cell_address].s) ws[cell_address].s = {};
+                //             ws[cell_address].s.bold = true;
+                //         }
+
+                //         // Set row heights: header fixed taller, data rows auto-sized based on max lines in detail cells
+                //         const rowHeights = [{ hpt: 20 }]; // Header row
+                //         body.forEach(rowData => {
+                //             // Compute max lines across the three detail cells
+                //             const details = [rowData[8], rowData[9], rowData[10]];
+                //             const maxLines = Math.max(...details.map(d => (d || '').toString().split('\n').length));
+                //             rowHeights.push({ hpt: Math.max(15, 15 * maxLines) }); // Base 15pt per line, min 15pt
+                //         });
+                //         ws['!rows'] = rowHeights;
+                //         XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
+                //         XLSX.writeFile(wb, config.filename + '.xlsx');
+                //     }
+                // }
+                {
+                    extend: 'excelHtml5',
+                    text: 'Download Excel',
+                    title: 'Event Report',
+                    filename: 'Event_Report',
+                    action: function (e, dt, button, config) {
+                        const filteredData = dt.rows({ search: 'applied' }).data().toArray();
+
+                        const header = [
+                            'Sr.No',
+                            'Family Member Name',
+                            'Family Name',
+                            'Mobile',
+                            'Category',
+                            'Sub Category',
+                            'Tiffin',
+                            'Gifts',
+                            'Arrival Transport Mode',
+                            'Arrival Flight No',
+                            'Arrival Flight Name',
+                            'Arrival Airport',
+                            'Arrival Terminal',
+                            'Arrival Air Date',
+                            'Time of Air',
+                            'Arrival Train Number',
+                            'Arrival Train Name',
+                            'Arrival Station',
+                            'Arrival Train Date',
+                            'Arrival Time of Train',
+                            'Arrival Road Type',
+                            'Arrival Bus No',
+                            'Arrival Bus Name',
+                            'Arrival Bus Stop',
+                            'Arrival Bus Date',
+                            'Arrival Time of Bus',
+                            'Arrival Date (self)',
+                            'Time of Arrival (Self)',
+                            'Place',
+                            'Stay',
+                            'Room',
+                            'Check in',
+                            'Check out',
+                            'Departure Transport Mode',
+                            'Departure Flight No',
+                            'Departure Flight Name',
+                            'Departure Airport',
+                            'Departure Terminal',
+                            'Departure Air Date',
+                            'Departure Time of Air',
+                            'Departure Train No',
+                            'Departure Train Name',
+                            'Departure Station',
+                            'Departure Train Date',
+                            'Departure Time of Train',
+                            'Departure Road Type',
+                            'Departure Bus No',
+                            'Departure Bus Name',
+                            'Departure Bus Stop',
+                            'Departure Bus Date',
+                            'Departure Time of Bus',
+                            'Departure Date (Self)',
+                            'Time of Departure(Self)',
+                        
+                        ];
+
+                        const body = filteredData.map((row, i) => {
+                            // handle multi-value matching of place_category_names + place_names
+                            const categories = (row.place_category_names || '')
+                                .split(',')
+                                .map(s => s.trim())
+                                .filter(Boolean);
+
+                            const places = (row.place_names || '')
+                                .split(',')
+                                .map(s => s.trim())
+                                .filter(Boolean);
+
+                            const combinedPlaces = categories.map((cat, idx) => {
+                                const place = places[idx] || '';
+                                return [cat, place].filter(Boolean).join(' ');
+                            }).join(', ');
+
+                            return [
+                                i + 1, // Sr.No
+                                row.family_member_name || '',
+                                row.full_family_name || '',
+                                row.family_member_mobile_no || '',
+                                row.category_name || '',
+                                row.sub_category_name || 'N/A',
+                                row.tiffin || '',
+                                row.gift_names || '',
+                                row.arrival_transport_mode || '',
+                                row.arrival_flight_no || '',
+                                row.arrival_flight_name || '',
+                                row.arrival_airport || '',
+                                row.arrival_terminal || '',
+                                row.arrival_air_date || '',
+                                row.arrival_air_toa || '',
+                                row.arrival_train_no || '',
+                                row.arrival_train_name || '',
+                                row.arrival_station || '',
+                                row.arrival_train_date || '',
+                                row.arrival_train_toa || '',
+                                row.arrival_road_type || '',
+                                row.arrival_bus_no || '',
+                                row.arrival_bus_name || '',
+                                row.arrival_bus_stop || '',
+                                row.arrival_bus_date || '',
+                                row.arrival_bus_toa || '',
+                                row.arrival_date || '',
+                                row.arrival_toa || '',
+                                row.event_place || '',
+                                combinedPlaces || '',
+                                row.place_room_no || '',
+                                row.check_in_date || '',
+                                row.check_out_date || '',
+                                row.departure_transport_mode || '',
+                                row.departure_flight_no || '',
+                                row.departure_flight_name || '',
+                                row.departure_airport || '',
+                                row.departure_terminal || '',
+                                row.departure_air_date || '',
+                                row.departure_air_tod || '',
+                                row.departure_train_no || '',
+                                row.departure_train_name || '',
+                                row.departure_station || '',
+                                row.departure_train_date || '',
+                                row.departure_train_tod || '',
+                                row.departure_road_type || '',
+                                row.departure_bus_no || '',
+                                row.departure_bus_name || '',
+                                row.departure_bus_stop || '',
+                                row.departure_bus_date || '',
+                                row.departure_bus_tod || '',
+                                row.departure_date || '',
+                                row.departure_tod || '',
+                                
+                            ];
+                        });
+
+                        const ws_data = [header, ...body];
+
+                        const wb = XLSX.utils.book_new();
+                        const ws = XLSX.utils.aoa_to_sheet(ws_data);
+
+                        // Auto-width columns based on content
+                        const numCols = header.length;
+                        const colWidths = new Array(numCols).fill(0);
+                        ws_data.forEach(row => {
+                            row.forEach((cell, col) => {
+                                const cellStr = (cell || '').toString();
+                                const len = cellStr.length;
+                                if (len > colWidths[col]) {
+                                    colWidths[col] = len;
+                                }
+                            });
+                        });
+                        ws['!cols'] = colWidths.map(w => ({ wch: w + 2 }));
+
+                        // Optional styling
+                        const headerRange = XLSX.utils.decode_range(ws['!ref']);
+                        for (let C = headerRange.s.c; C <= headerRange.e.c; ++C) {
+                            const cell_address = XLSX.utils.encode_cell({ c: C, r: 0 });
+                            if (!ws[cell_address].s) ws[cell_address].s = {};
+                            ws[cell_address].s.bold = true;
+                        }
+
+                        XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
+                        XLSX.writeFile(wb, config.filename + '.xlsx');
+                    }
+                }
+                ],
                 "columns": [{
                         data: null,
                         width: "20px"
-                    },
-                    {
-                        data: "last_name"
                     },
                     {
                         data: "family_member_name",
                         width: "150px"
                     },
                     {
+                        data: "full_family_name"
+                    },
+                    {
                         data: "family_member_mobile_no",
+                        defaultContent: "N/A",
                         width: "150px"
                     },
                     {
@@ -500,6 +851,11 @@
 
             $.fn.dataTable.ext.search.push(
                 function(settings, data, dataIndex) {
+                    let selectedCategory = $('#familyNameFilter').val();
+                    let category = data[2];
+                    return (!selectedCategory || selectedCategory === '') ? true : category === selectedCategory;
+                },
+                function(settings, data, dataIndex) {
                     let selectedCategory = $('#categoryFilter').val();
                     let category = data[4];
                     return (!selectedCategory || selectedCategory === '') ? true : category === selectedCategory;
@@ -524,9 +880,101 @@
                     let selectedGifts = $('#giftFilter').val() || [];
                     let rowData = reportsTable.row(dataIndex).data();
                     let gifts = rowData.gift_names ? rowData.gift_names.split(',').map(g => g.trim()) : [];
-                    return selectedGifts.length === 0 ? true : selectedGifts.every(gift => gifts.includes(gift));
+                    // return selectedGifts.length === 0 ? true : selectedGifts.every(gift => gifts.includes(gift));
+                    
+                    // If no gifts are selected, show all rows
+                    if (selectedGifts.length === 0) {
+                        return true;
+                    }
+
+                    // Single gift selection: Show rows where the gift list exactly matches the selected gift
+                    if (selectedGifts.length === 1) {
+                        // return gifts.length === 1 && gifts[0] === selectedGifts[0];
+                        return gifts.includes(selectedGifts[0]);
+                    }
+
+                    // Multiple gift selections: Show rows where ALL selected gifts are present
+                    return selectedGifts.every(gift => gifts.includes(gift));
+                },
+                function(settings, data, dataIndex) {
+                    const arrivalStartStr = $('#arrivalStartDate').val();
+                    const arrivalEndStr = $('#arrivalEndDate').val();
+                    const rowData = reportsTable.row(dataIndex).data();
+                    const rowArrivalStr = getEffectiveArrivalDate(rowData); // Now mode-aware!
+                    
+                    const arrivalStart = parseYYYYMMDD(arrivalStartStr);
+                    const arrivalEnd = parseYYYYMMDD(arrivalEndStr);
+                    const rowArrival = parseDDMMYYYY(rowArrivalStr);
+                    
+                    // // If row has no valid date, include it
+                    // if (!rowArrival) return true;
+                    
+                    // Exclude N/A only if at least one filter date is set
+                    const isFilterActive = arrivalStart || arrivalEnd;
+                    if (!rowArrival && isFilterActive) return false;
+                    if (!rowArrival) return true;  // Include if no filter active
+                                           
+                    // Check start: Exclude if row date < start date
+                    if (arrivalStart && rowArrival < arrivalStart) {
+                        return false;
+                    }
+                    // Check end: Exclude if row date > end date
+                    if (arrivalEnd && rowArrival > arrivalEnd) {
+                        return false;
+                    }
+                    return true;
+                },
+                function(settings, data, dataIndex) {
+                    const departureStartStr = $('#departureStartDate').val();
+                    const departureEndStr = $('#departureEndDate').val();
+                    const rowData = reportsTable.row(dataIndex).data();
+                    const rowDepartureStr = getEffectiveDepartureDate(rowData); // Now mode-aware!
+                    
+                    const departureStart = parseYYYYMMDD(departureStartStr);
+                    const departureEnd = parseYYYYMMDD(departureEndStr);
+                    const rowDeparture = parseDDMMYYYY(rowDepartureStr);
+                    
+                    // // If row has no valid date, include it
+                    // if (!rowDeparture) return true;
+                    
+                    // Exclude N/A only if at least one filter date is set
+                    const isFilterActive = departureStart || departureEnd;
+                    if (!rowDeparture && isFilterActive) return false;
+                    if (!rowDeparture) return true;  // Include if no filter active
+                       
+                    // Check start: Exclude if row date < start date
+                    if (departureStart && rowDeparture < departureStart) {
+                        return false;
+                    }
+                    // Check end: Exclude if row date > end date
+                    if (departureEnd && rowDeparture > departureEnd) {
+                        return false;
+                    }
+                    return true;
                 }
             );
+        }
+
+        // Helper: Parse DD-MM-YYYY string to Date object
+        function parseDDMMYYYY(dateStr) {
+            if (!dateStr) return null;
+            const parts = dateStr.split('-');
+            if (parts.length !== 3) return null;
+            const day = parseInt(parts[0], 10);
+            const month = parseInt(parts[1], 10) - 1; // JS months are 0-indexed
+            const year = parseInt(parts[2], 10);
+            if (isNaN(day) || isNaN(month) || isNaN(year) || month < 0 || month > 11) return null;
+            const date = new Date(year, month, day);
+            if (date.getFullYear() !== year || date.getMonth() !== month || date.getDate() !== day) return null; // Invalid date check
+            return date;
+        }
+
+        // Helper: Parse YYYY-MM-DD string to Date object (simpler, since it's ISO)
+        function parseYYYYMMDD(dateStr) {
+            if (!dateStr) return null;
+            const date = new Date(dateStr + 'T00:00:00'); // Append time to make it a full date
+            if (isNaN(date.getTime())) return null;
+            return date;
         }
 
         function formatArrivalDetailsText(data) {
@@ -808,6 +1256,7 @@
                 dataType: 'json',
                 success: function(response) {
                     if (response.data) {
+                        response.data.sort((a, b) => a.event_name.localeCompare(b.event_name));
                         populateEventDropdown(response.data);
                     }
                 },
@@ -821,7 +1270,7 @@
             let $select = $('#eventSelect');
             $select.empty();
             const fragment = document.createDocumentFragment();
-            fragment.appendChild($('<option value="" selected>Select Events</option>')[0]);
+            fragment.appendChild($('<option value="" selected>Select an Event</option>')[0]);
             events.forEach(event => {
                 let eventDate = new Date(event.start_date);
                 let formattedDate = eventDate.toLocaleDateString('en-US', {
@@ -892,7 +1341,8 @@
                     if (response.status === 'success' && response.data) {
                         let $select = $('#subCategoryFilter');
                         $select.empty();
-                        $select.append('<option value="">Sub Category</option>');
+                        $select.append('<option value="">Select Sub Category</option>');
+                        response.data.sort((a, b) => a.sub_category_name.localeCompare(b.sub_category_name));
                         response.data.forEach(subCategory => {
                             $select.append(`<option value="${subCategory.sub_category_name}">${subCategory.sub_category_name}</option>`);
                         });
@@ -913,7 +1363,8 @@
                     if (response.status === 'success' && response.data) {
                         let $select = $('#categoryFilter');
                         $select.empty();
-                        $select.append('<option value="">Category</option>');
+                        $select.append('<option value="">Select Category</option>');
+                        response.data.sort((a, b) => a.category_name.localeCompare(b.category_name));
                         response.data.forEach(category => {
                             $select.append(`<option value="${category.category_name}">${category.category_name}</option>`);
                         });
@@ -925,15 +1376,37 @@
             });
         }
 
+        function loadFamilyName() {
+            $.ajax({
+                url: '<?= CONTROLLER_URL ?>/reports/get-family-name.php',
+                type: 'POST',
+                dataType: 'json',
+                success: function(response) {
+                    if (response.status === 'success' && response.data) {
+                        let $select = $('#familyNameFilter');
+                        $select.empty();
+                        $select.append('<option value="">Select Family Name</option>');
+                        response.data.sort((a, b) => a.full_family_name.localeCompare(b.full_family_name));
+                        response.data.forEach(familyName => {
+                            $select.append(`<option value="${familyName.full_family_name}">${familyName.full_family_name}</option>`);
+                        });
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error('AJAX error:', error);
+                }
+            });
+        }
+
         function loadEventPlaces() {
-            const eventId = $('#eventSelect').val();
+            // const eventId = $('#eventSelect').val();
 
             $.ajax({
-                url: '<?= CONTROLLER_URL ?>/place/get-event-place-by-id.php',
+                url: '<?= CONTROLLER_URL ?>/place/get-event-place.php',
                 type: 'POST',
-                data: {
-                    event_id: eventId
-                },
+                // data: {
+                //     event_id: eventId
+                // },
                 dataType: 'json',
                 success: function(response) {
                     console.log(response);
@@ -942,10 +1415,11 @@
                     $('#placeFilter').empty();
 
                     // Add a default option
-                    $('#placeFilter').append('<option value="">Select Stay</option>');
+                    $('#placeFilter').append('<option value="">Select Place</option>');
 
                     // Check if there is data to populate
                     if (response.status === 'success' && Array.isArray(response.data)) {
+                        response.data.sort((a, b) => a.place_name.localeCompare(b.place_name));
                         // Loop through each place and append it to the dropdown
                         response.data.forEach(function(place) {
                             $('#placeFilter').append('<option value="' + place.place_name + '">' + place.place_name + '</option>');
@@ -994,10 +1468,20 @@
             const eventId = $(this).val();
             loadMembers(eventId);
             loadGifts();
-            loadEventPlaces();
+            // loadEventPlaces();
         });
 
-        $('#subCategoryFilter, #categoryFilter, #tiffinFilter, #placeFilter, #giftFilter').on('change', function() {
+        $('#clearFilters').on('click', function() {
+            $('#giftFilter').val([]).trigger('change');
+            $('#eventSelect').val('').trigger('change');
+            $('#familyNameFilter, #categoryFilter, #subCategoryFilter, #tiffinFilter, #placeFilter').val('').trigger('change');
+            $('#arrivalStartDate, #arrivalEndDate, #departureStartDate, #departureEndDate').val('').trigger('change');
+            if (reportsTable) {
+                reportsTable.draw();
+            }
+        });
+
+        $('#familyNameFilter, #subCategoryFilter, #categoryFilter, #tiffinFilter, #placeFilter, #giftFilter, #arrivalStartDate, #arrivalEndDate, #departureStartDate, #departureEndDate').on('change', function() {
             if (reportsTable) {
                 reportsTable.draw();
             }
@@ -1016,34 +1500,52 @@
             }
         });
 
+        $('#downloadExcel').on('click', function() {
+            if (reportsTable && typeof reportsTable.button === 'function') {
+                reportsTable.button(1).trigger();
+            } else {
+                console.error('DataTable or Buttons extension not properly initialized:', reportsTable);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error',
+                    text: 'Please ensure the table is loaded before downloading.'
+                });
+            }
+        });
+
         loadEvents();
         loadSubCategories();
         loadCategories();
+        loadFamilyName();
+        loadEventPlaces();
+        loadGifts();
 
         // Show the message initially since no event is selected
         $('#noEventMessage').show();
 
         function loadGifts() {
-            const eventId = $('#eventSelect').val();
-            if (!eventId) {
-                $('#giftCheckboxes').html('<p>Please select an event to see available gifts</p>');
-                return;
-            }
+            // const eventId = $('#eventSelect').val();
+            // if (!eventId) {
+            //     $('#giftCheckboxes').html('<p>Please select an event to see available gifts</p>');
+            //     return;
+            // }
 
             $.ajax({
-                url: '<?= CONTROLLER_URL ?>/gift/get-gift-by-id.php',
+                url: '<?= CONTROLLER_URL ?>/gift/get-gifts.php',
                 type: 'POST',
-                data: {
-                    event_id: eventId
-                },
+                // data: {
+                //     event_id: eventId
+                // },
                 dataType: 'json',
                 beforeSend: function() {
                     $('#giftCheckboxes').html('<p>Loading gifts...</p>');
                 },
                 success: function(response) {
+                    console.log(response);
                     $('#giftFilter').empty().append('<option value="">Gift</option>');
 
                     if (response.success && response.data) {
+                        response.data.sort((a, b) => a.gift_name.localeCompare(b.gift_name));
                         response.data.forEach(gift => {
                             $('#giftFilter').append(`<option value="${gift.gift_name}">${gift.gift_name}</option>`);
                         });

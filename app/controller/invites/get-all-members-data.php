@@ -39,7 +39,15 @@
             FROM invited_members
             WHERE invited_members.event_id = ?
             AND FIND_IN_SET(family_members.id, TRIM(invited_members.family_member_id)) > 0
-        ), 'true', 'false') AS family_member_checked
+        ), 'true', 'false') AS family_member_checked,
+
+        --  Check if this family member is marked for ONE-DAY attendance
+        IF(family_members.id IS NOT NULL AND EXISTS (
+            SELECT 1
+            FROM invited_members
+            WHERE invited_members.event_id = ?
+            AND FIND_IN_SET(family_members.id, TRIM(invited_members.oneday_family_member_id)) > 0
+        ), 'true', 'false') AS family_member_oneday_checked
 
     FROM members 
     LEFT JOIN states ON members.state_id = states.id 
@@ -47,6 +55,7 @@
     LEFT JOIN sub_categories ON members.sub_category_id = sub_categories.id
     LEFT JOIN family_members ON members.id = family_members.member_id
     LEFT JOIN guest_management ON family_members.id = guest_management.family_member_id
+                AND guest_management.event_id = ?
     WHERE members.is_deleted != 'Y'
     AND (family_members.id IS NULL OR family_members.is_deleted != 'Y')";
 
@@ -56,7 +65,7 @@
             exit;
         }
 
-        $stmt->bind_param("ii", $event_id, $event_id);
+        $stmt->bind_param("iiii", $event_id, $event_id, $event_id, $event_id);
         $stmt->execute();
         $result = $stmt->get_result();
 

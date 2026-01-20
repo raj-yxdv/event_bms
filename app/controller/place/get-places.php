@@ -15,7 +15,8 @@ $sql = "SELECT
 FROM places 
 LEFT JOIN place_types ON places.place_type_id = place_types.id 
 LEFT JOIN events ON places.event_id = events.id
-WHERE places.is_deleted = 'N';
+WHERE places.is_deleted = 'N'
+ORDER BY places.id DESC;
 ";
 $result = $conn->query($sql);
 if ($result) {

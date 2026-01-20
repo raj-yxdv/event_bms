@@ -24,10 +24,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['todo']) && $_POST['to
     if (empty($_POST['mobile1'])) {
         $errors['mobile1'] = "Mobile number is required.";
     } elseif (!preg_match("/^[0-9]{10}$/", $_POST['mobile1'])) {
-        $errors['mobile1'] = "Invalid mobile number format (must be exactly 10 digits).";
+        $errors['mobile1'] = "Please enter a valid 10-digit mobile number.";
     }
     if (!empty($_POST['mobile2']) && !preg_match("/^[0-9]{10}$/", $_POST['mobile2'])) {
-        $errors['mobile2'] = "Invalid mobile number format (must be exactly 10 digits).";
+        $errors['mobile2'] = "Please enter a valid 10-digit mobile number.";
     }
 
     if (empty($_POST['road'])) {

@@ -9,6 +9,7 @@ $stmt = $conn->prepare("SELECT gifts.*,
 FROM gifts
 LEFT JOIN events ON gifts.event_id = events.id
 WHERE gifts.is_deleted != 'Y'
+ORDER BY gifts.id DESC
 LIMIT 25;"); 
 // Selecting specific columns
 $stmt->execute();
@@ -19,9 +20,10 @@ if ($result->num_rows > 0) {
     // Fetch all the results as an associative array
     $gifts = $result->fetch_all(MYSQLI_ASSOC);
     echo json_encode([
+        'success' => true,
         "data" => $gifts  // Wrapping the result into 'data' for DataTable
     ]);
 } else {
     // No data found
-    echo json_encode(["data" => []]);
+    echo json_encode(['success' => false, "data" => []]);
 }

@@ -11,7 +11,8 @@
   ?>
 
   <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
-  <title>Event Manger Login</title>
+  <title>Bhutra Event Management</title>
+  <link rel="icon" href="<?= IMG_URL ?>/favicon-16x16.png" type="image/x-icon">
   <!--begin::Primary Meta Tags-->
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="title" content="Event Manager | Dashboard" />
@@ -89,12 +90,21 @@
             </div>
             <div class="input-group-text"><span class="bi bi-person"></span></div>
           </div>
-          <div class="input-group mb-1">
+          <!-- <div class="input-group mb-1">
             <div class="form-floating">
               <input id="loginPassword" type="password" class="form-control" name="password" placeholder="Password" required />
               <label for="loginPassword">Password</label>
             </div>
             <div class="input-group-text"><span class="bi bi-lock-fill"></span></div>
+          </div> -->
+          <div class="input-group mb-1">
+            <div class="form-floating">
+              <input id="loginPassword" type="password" class="form-control" name="password" placeholder="Password" required />
+              <label for="loginPassword">Password</label>
+            </div>
+            <div class="input-group-text">
+              <span class="bi bi-eye-slash toggle-password" style="cursor: pointer;"></span>
+            </div>
           </div>
           <div class="row">
             <div class="col-8 d-inline-flex align-items-center">
@@ -215,6 +225,19 @@
             });
           }
         });
+      });
+      // Show/Hide Password Toggle
+      $(".toggle-password").click(function() {
+        var passwordInput = $("#loginPassword");
+        var icon = $(this);
+
+        if (passwordInput.attr("type") === "password") {
+          passwordInput.attr("type", "text");
+          icon.removeClass("bi-eye-slash").addClass("bi-eye");
+        } else {
+          passwordInput.attr("type", "password");
+          icon.removeClass("bi-eye").addClass("bi-eye-slash");
+        }
       });
     });
   </script>

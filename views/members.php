@@ -163,14 +163,26 @@ if (isset($_SESSION['alert'])) {
                 [10, 25, 50, 100, 250, -1],
                 [10, 25, 50, 100, 250, "All"]
             ],
+            dom: 'lBfrtip', // l: length menu, B: buttons, f: filter, r: processing, t: table, i: info, p: pagination
+            "buttons": [
+                {
+                    extend: 'excel',
+                    text: 'Export to Excel',
+                    title: 'Members'
+                },
+                {
+                    extend: 'pdf',
+                    text: 'Export to PDF',
+                    title: 'Members',
+                    orientation: 'landscape'
+                }
+            ],
             language: {
                 lengthMenu: "Show _MENU_ entries"
             },responsive: true
 
         });
     });
-
-
 
     // View Member Function
     function viewMember(id) {
@@ -434,6 +446,41 @@ if (isset($_SESSION['alert'])) {
         });
     }
 
+    const subCategories = <?php echo json_encode($subCategories); ?>;
+    const categorySelect = document.getElementById('category_id');
+    const subCategorySelect = document.getElementById('subCategory_id');
+
+    categorySelect.addEventListener('change', function() {
+        const selectedCategoryId = this.value;
+        subCategorySelect.innerHTML = '<option value="">Select Sub Category</option>';
+
+        subCategories.forEach(sc => {
+            if (sc.category_id === selectedCategoryId) {
+                const option = document.createElement('option');
+                option.value = sc.id;
+                option.text = sc.sub_category_name;
+                subCategorySelect.appendChild(option);
+            }
+        });
+    });
+
+    $(document).on('change', '#editMember #category_id', function() {
+        const selectedCategoryId = this.value;
+        const $subCategorySelect = $('#editMember #subCategory_id');
+        $subCategorySelect.empty();
+        $subCategorySelect.append('<option value="">Select Sub Category</option>');
+
+        $.each(subCategories, function(index, sc) {
+            if (sc.category_id == selectedCategoryId) {
+                $subCategorySelect.append(
+                    $('<option>')
+                        .val(sc.id)
+                        .text(sc.sub_category_name)
+                );
+            }
+        });
+    });
+
     // Add member modal setup
     $('#addmember').on('show.bs.modal', function() {
         $(this).find('form')[0].reset();
@@ -611,6 +658,14 @@ if (isset($_SESSION['alert'])) {
             $modal.find("#family_count").val(remainingFields);
         });
 
+        // Reset validation messages and states on input or change
+        $(document).on('input change', 'form input, form select, form textarea', function() {
+            const $input = $(this);
+            // Remove is-invalid class and any associated invalid-feedback
+            $input.removeClass('is-invalid');
+            $input.next('.invalid-feedback').remove();
+        });
+
         // Form Submission via AJAX
         $("form").on("submit", function(e) {
             e.preventDefault();
@@ -620,12 +675,16 @@ if (isset($_SESSION['alert'])) {
             let familyMembers = [];
             let isValid = true; // To track overall form validity
 
+            console.log("Reached before form find");
+
             $form.find(".family-member").each(function(index) {
+                console.log("Reached inside form find");
                 let name = $(this).find(`input[name="family_members[${index + 1}][name]"]`).val();
                 let mobile = $(this).find(`input[name="family_members[${index + 1}][mobile]"]`).val();
 
                 let $mobileInput = $(this).find(`input[name="family_members[${index + 1}][mobile]"]`);
                 let mobileRegex = /^[0-9]{10}$/;
+                console.log("Reached JS mobile Regex validation", mobileRegex);
 
                 // Only validate if mobile is not empty
                 if (mobile) {

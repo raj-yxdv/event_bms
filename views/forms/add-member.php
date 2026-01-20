@@ -31,6 +31,7 @@ try {
     die("Error fetching categories: " . $e->getMessage());
 }
 
+// sc.category_id = 3 AND
 // Fetch subcategories (for category_id = 3)
 try {
     $subCategoryQuery = "SELECT 
@@ -38,13 +39,13 @@ try {
                             sc.sub_category_name,
                             sc.category_id
                          FROM sub_categories sc
-                         WHERE sc.category_id = 3 
-                         AND sc.is_deleted = 'N'";
+                         WHERE sc.is_deleted = 'N'";
     $subCategoryResult = $conn->query($subCategoryQuery);
     $subCategories = $subCategoryResult->fetch_all(MYSQLI_ASSOC);
 } catch (Exception $e) {
     die("Error fetching subcategories: " . $e->getMessage());
 }
+// var_dump($subCategories); 
 ?>
 
 <form>
@@ -140,6 +141,11 @@ try {
             <label for="subCategory_id">Sub Category</label><br>
             <select class="form-select" name="subCategory_id" id="subCategory_id">
                 <option value="">Select Sub Category</option>
+                <?php foreach ($subCategories as $subCategory): ?>
+                    <option value="<?php echo $subCategory['id']; ?>">
+                        <?php echo htmlspecialchars($subCategory['sub_category_name']); ?>
+                    </option>
+                <?php endforeach; ?>
             </select>
         </div>
     </div>

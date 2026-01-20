@@ -13,6 +13,15 @@ if (isset($_SESSION['alert'])) {
     unset($_SESSION['alert']);
 }
 ?>
+
+<style>
+    .disabled-btn {
+        /*pointer-events: none;*/
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+</style>
+
 <main class="app-main">
     <div class="app-content-header">
         <div class="container-fluid">
@@ -131,76 +140,7 @@ if (isset($_SESSION['alert'])) {
             });
         }
 
-        let availableEventIds = new Set(); // Store event IDs globally
-
-        // function loadEvents(selectedEventId) {
-        //     return new Promise((resolve, reject) => {
-        //         $.ajax({
-        //             url: '<?= CONTROLLER_URL ?>/event/get-events.php',
-        //             type: 'POST',
-        //             dataType: 'json',
-        //             success: function(response) {
-        //                 if (response.data) {
-        //                     $('.selectEvent').empty().append('<option value="">Select an Event</option>');
-        //                     availableEventIds.clear(); // Reset stored event IDs
-
-        //                     var today = new Date();
-        //                     today.setHours(0, 0, 0, 0);
-
-        //                     response.data.forEach(function(event) {
-        //                         var eventDate = new Date(event.start_date);
-        //                         if (!isNaN(eventDate) && eventDate >= today) {
-        //                             availableEventIds.add(event.id); // Store valid event IDs
-        //                             const selected = (event.id == selectedEventId) ? 'selected' : '';
-        //                             $('.selectEvent').append(`<option value="${event.id}" ${selected}>${event.event_name}</option>`);
-        //                         }
-        //                     });
-
-        //                     resolve();
-        //                 } else {
-        //                     reject("No event data found");
-        //                 }
-        //             },
-        //             error: function(xhr, status, error) {
-        //                 console.log("Error fetching events:", error);
-        //                 reject(error);
-        //             }
-        //         });
-        //     });
-        // }
-        // function loadEvents(selectedEventId = null) {
-        //     return new Promise((resolve, reject) => {
-        //         $.ajax({
-        //             url: '<?= CONTROLLER_URL ?>/event/get-events.php',
-        //             type: 'POST',
-        //             dataType: 'json',
-        //             success: function(response) {
-        //                 if (response.data) {
-        //                     $('.selectEvent').empty();
-        //                     $('.selectEvent').append('<option value="">Select an Event</option>');
-
-        //                     var today = new Date();
-        //                     today.setHours(0, 0, 0, 0);
-
-        //                     response.data.forEach(function(event) {
-        //                         var eventDate = new Date(event.start_date);
-        //                         if (!isNaN(eventDate) && eventDate >= today) {
-        //                             var selected = (event.id == selectedEventId) ? 'selected' : '';
-        //                             $('.selectEvent').append('<option value="' + event.id + '" ' + selected + '>' + event.event_name + '</option>');
-        //                         }
-        //                     });
-        //                     resolve(response);
-        //                 } else {
-        //                     reject("No event data found");
-        //                 }
-        //             },
-        //             error: function(xhr, status, error) {
-        //                 console.log("Error fetching events:", error);
-        //                 reject(error);
-        //             }
-        //         });
-        //     });
-        // }
+        // let availableEventIds = new Set(); // Store event IDs globally
 
         function loadEvents(selectedEventId = null) {
             return new Promise((resolve, reject) => {
@@ -252,17 +192,49 @@ if (isset($_SESSION['alert'])) {
             },
             columns: [{
                     data: null,
-                    render: (data, type, row, meta) => meta.row + 1,
+                    "render": function(data, type, row, meta) {
+                            // return meta.row + 1;
+                            let eventDate = new Date(row.event_start_date);
+                            let today = new Date();
+                            today.setHours(0, 0, 0, 0);
+                            const isPast = !isNaN(eventDate) && eventDate < today;
+                            
+                            return `<span ${isPast ? 'class="text-muted"' : ''}>${meta.row + 1}</span>`;
+                        },
                     width: "20px"
                 },
                 {
-                    data: 'place_name'
+                    data: 'place_name',
+                    render: function(data, type, row) {
+                        let eventDate = new Date(row.event_start_date);
+                        let today = new Date();
+                        today.setHours(0, 0, 0, 0);
+                        const isPast = !isNaN(eventDate) && eventDate < today;
+                        
+                        return `<span ${isPast ? 'class="text-muted"' : ''}>${data}</span>${isPast ? ' <span class="badge bg-secondary">Past</span>' : ''}`;
+                    }
                 },
                 {
-                    data: 'place_type_name'
+                    data: 'place_type_name',
+                    render: function(data, type, row) {
+                        let eventDate = new Date(row.event_start_date);
+                        let today = new Date();
+                        today.setHours(0, 0, 0, 0);
+                        const isPast = !isNaN(eventDate) && eventDate < today;
+                        
+                        return `<span ${isPast ? 'class="text-muted"' : ''}>${data}</span>`;
+                    }
                 },
                 {
-                    data: "event_name"
+                    data: "event_name",
+                    render: function(data, type, row) {
+                        let eventDate = new Date(row.event_start_date);
+                        let today = new Date();
+                        today.setHours(0, 0, 0, 0);
+                        const isPast = !isNaN(eventDate) && eventDate < today;
+                        
+                        return `<span ${isPast ? 'class="text-muted"' : ''}>${data}</span>`;
+                    }
                 },
                 {
                     data: null,
@@ -280,17 +252,18 @@ if (isset($_SESSION['alert'])) {
                                 data-place-name="${row.place_name}" 
                                 data-place-type-id="${row.place_type_id}"
                                 data-place-contact="${row.place_contact}"
-                                data-event-id="${row.event_id}">
+                                data-event-id="${row.event_id}"
+                                data-room-count="${row.room_count}">
                                 <i class="fa fa-edit"></i>
                         </button>`;
                         }
 
                         return `
-            ${editButton}
-            <button class="btn btn-danger btn-sm delete-btn" data-id="${row.id}">
-                <i class="fa fa-trash"></i>
-            </button>
-            `;
+                            ${editButton}
+                            <button class="btn btn-danger btn-sm delete-btn" data-id="${row.id}">
+                                <i class="fa fa-trash"></i>
+                            </button>
+                            `;
                     }
                 }
 
@@ -301,10 +274,132 @@ if (isset($_SESSION['alert'])) {
             },
             "language": {
                 "lengthMenu": "Show _MENU_ Entries"
-            },
-            order: [
-                [0, "desc"]
-            ]
+            }
+        });
+
+        // Add Rooms Button Click Handler
+        $(document).on("click", "#addRoomsBtn", function() {
+            let $modal = $(this).closest('.modal');
+            let $roomCountInput = $modal.find("#room_count");
+            let $container = $modal.find("#roomFieldsContainer");
+            let roomCount = parseInt($roomCountInput.val()) || 0;
+
+            if (roomCount <= 0) {
+                $container.empty();
+                // $container.html("<p>Please enter a valid number greater than 0.</p>");
+                $('#roomCountError').text('Please enter a number greater than 0.').show();
+                $roomCountInput.addClass('is-invalid');
+                return;
+            } else {
+                $roomCountInput.removeClass('is-invalid');
+                $('#roomCountError').text('').hide();
+            }
+
+            let existingFields = $container.find(".room-entry").length;
+
+            if (roomCount > existingFields) {
+                if ($container.find("label.room-label").length === 0) {
+                    let newLabel = `<label class="room-label">Room Numbers & their Capacity</label>`;
+                    $container.append(newLabel);
+                }
+                for (let i = existingFields + 1; i <= roomCount; i++) {
+                    let newFields = `
+                    <div class="row mb-2 room-entry" id="room_${i}">
+                        <div class="col-md-5">
+                            <input type="text" class="form-control" name="rooms[${i}][room_number]" placeholder="Room Number" required>
+                        </div>
+                        <div class="col-md-5">
+                            <input type="number" class="form-control" name="rooms[${i}][capacity]" placeholder="Room Capacity" min="1" max="100" required>
+                        </div>
+                        <div class="col-md-2">
+                            <button type="button" class="btn btn-danger btn-sm remove-room" data-id="room_${i}">x</button>
+                        </div>
+                    </div>
+                    `;
+                    $container.append(newFields);
+                }
+            } else if (roomCount < existingFields) {
+                for (let i = existingFields; i > roomCount; i--) {
+                    $container.find("#room_" + i).remove();
+                }
+            }
+
+            // if (roomCount <= 0) {
+            //     $container.empty();
+            //     $container.find("label.room-label").remove(); // remove label here
+            //     $('#roomCountError').text('Please enter a number greater than 0.').show();
+            //     $roomCountInput.addClass('is-invalid');
+            //     return;
+            // }
+
+            // // Remove label if no entries remain
+            // console.log("Outside all fields and label");
+            // if ($container.find(".room-entry").length === 0) {
+            //     console.log("removed all fields and label");
+            //     $container.find("label.room-label").remove();
+            // }
+
+            $roomCountInput.val($container.find(".room-entry").length);
+        });
+
+        // Remove Room Button Click Handler
+        $(document).on("click", ".remove-room", function() {
+            let assignedCount = parseInt($(this).data('assigned-count')) || 0;
+            let familyMembers = $(this).data('family-members') || '';
+            
+            if (assignedCount > 0) {
+                let message = `Delete action cannot be performed since room is already assigned to the ${assignedCount} family member(s)`;
+                if (familyMembers) {
+                    message += `: ${familyMembers}`;
+                }
+                message += '. Assign them a different room and then perform the delete action.';
+                
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Cannot Delete',
+                    text: message,
+                    confirmButtonText: 'OK'
+                });
+                return; // Prevent removal
+            }
+            
+            // Confirmation Swal for unassigned rooms
+            Swal.fire({
+                title: "Are you sure?",
+                text: "You want to delete this room entry?",
+                icon: "warning",
+                showCancelButton: true,
+                confirmButtonColor: "#d33",
+                cancelButtonColor: "#3085d6",
+                confirmButtonText: "Yes, delete it!",
+                cancelButtonText: "No"
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    let $modal = $(this).closest('.modal');
+                    let $container = $modal.find("#roomFieldsContainer");
+                    let $roomCountInput = $modal.find("#room_count");
+                    // Remove the entry
+                    $(this).closest('.room-entry').remove();
+
+                    // $roomCountInput.val($container.find(".room-entry").length);
+                    // // if no more room entries remain, remove the label
+                    // if ($container.find(".room-entry").length === 0) {
+                    //     $container.find("label.room-label").remove();
+                    // }
+                    
+                    // Update both room_count and original data value
+                    let newCount = $container.find(".room-entry").length;
+                    $roomCountInput.val(newCount);
+                    $roomCountInput.data('original', newCount); // keep synced for tooltip logic
+                    // Trigger the input event handler to re-check disable/enable logic
+                    $roomCountInput.trigger('input');
+
+                    // Remove label if none remain
+                    if (newCount === 0) {
+                        $container.find("label.room-label").remove();
+                    }
+                }
+            });
         });
 
         // Edit Button Click Handler
@@ -312,13 +407,60 @@ if (isset($_SESSION['alert'])) {
             const id = $(this).data('id');
             const placeName = $(this).data('place-name');
             const placeTypeId = $(this).data('place-type-id');
-            const placeContact = $(this).data('place-contact');
             const event_id = $(this).data('event-id');
+            const roomCount = $(this).data('room-count');
 
             $('#placeId').val(id);
             $('#eventPlace').val(placeName);
-            $('#placeContact').val(placeContact);
+            $('#room_count').val(roomCount);
+            $('#room_count').data('original', roomCount);
+            $('#room_count').data('edit-mode', true);
             $('#placeModalLabel').text('Update Place');
+
+            // Fetch room data for the place
+            $.ajax({
+                url: '<?= CONTROLLER_URL ?>/place/get-rooms.php',
+                type: 'GET',
+                data: { place_id: id },
+                dataType: 'json',
+                success: function(response) {
+                    $('#roomFieldsContainer').empty();
+                    if (response.success && response.data) {
+                        $('#room_count').val(response.data.length);
+                        // add label only once
+                        if(response.data.length>0){
+                            $('#roomFieldsContainer').append('<label class="room-label">Room Numbers & their Capacity</label>');
+                        }
+                        response.data.forEach((room, index) => {
+                            let newFields = `
+                            <div class="row mb-2 room-entry" id="room_${index + 1}">
+                                <div class="col-md-5">
+                                    <input type="text" class="form-control" name="rooms[${index + 1}][room_number]" value="${room.room_number}" placeholder="Room Number" required>
+                                </div>
+                                <div class="col-md-5">
+                                    <input type="number" class="form-control" name="rooms[${index + 1}][capacity]" value="${room.capacity}" placeholder="Room Capacity" min="1" max="1000" required>
+                                </div>
+                                <div class="col-md-2">
+                                    <button type="button" class="btn ${room.assigned_count > 0 ? 'btn-secondary' : 'btn-danger'} btn-sm remove-room"
+                                        data-id="room_${index + 1}"
+                                        data-assigned-count="${room.assigned_count || 0}"
+                                        data-family-members="${room.family_members || ''}"
+                                        title="${room.assigned_count > 0 ? `Assigned to: ${room.family_members || room.assigned_count}` : 'Remove room'}">x</button>
+                                </div>
+                            </div>
+                            `;
+                            $('#roomFieldsContainer').append(newFields);
+                        });
+                    } else {
+                        $('#room_count').val('');
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error("Error fetching rooms:", status, error, xhr.responseText);
+                    $('#room_count').val('');
+                    $('#roomFieldsContainer').empty();
+                }
+            });
 
             loadEvents(event_id)
                 .then(() => {
@@ -333,9 +475,38 @@ if (isset($_SESSION['alert'])) {
                 .catch(error => console.error('Error:', error));
         });
 
+        // Watch for room_count input changes
+        $(document).on('input', '#room_count', function() {
+            const isEdit = $(this).data('edit-mode') === true; // check if edit mode
+            if (!isEdit) return; // Skip logic if it's Add Place
+
+            const currentVal = parseInt($(this).val()) || 0;
+            const originalVal = parseInt($(this).data('original')) || 0;
+            const $addBtn = $('#addRoomsBtn');
+
+            if (originalVal > 0 && currentVal < originalVal) {
+                // visually disable
+                $addBtn.addClass('disabled-btn');
+                // configure Bootstrap tooltip
+                $addBtn.attr({
+                    'data-bs-toggle': 'tooltip',
+                    'data-bs-placement': 'right',
+                    'data-bs-title': `Number of rooms should be more than ${originalVal}`
+                }).tooltip('dispose').tooltip(); // re-init tooltip safely
+            } else {
+                $addBtn.removeClass('disabled-btn');
+                // remove tooltip attributes and hide any shown tooltip
+                $addBtn.removeAttr('data-bs-toggle data-bs-placement data-bs-title');
+                $addBtn.tooltip('dispose');
+            }
+        });
+
+
         // Add Place Button Click Handler
         $('.btn-primary[data-bs-toggle="modal"]').click(function() {
             resetForm();
+            $('#room_count').removeData('original');  // clear original
+            $('#room_count').data('edit-mode', false); // flag as not edit
             loadPlaceTypes().then(() => {
                 $('#placeModal').modal('show');
             });
@@ -348,24 +519,48 @@ if (isset($_SESSION['alert'])) {
             $('#placeModalLabel').text('Add Place');
             $('#addPlaceButton').show();
             $('#updatePlaceButton').hide();
+            $('#roomFieldsContainer').empty();
+            $('#room_count').val('');
+            $('#room_count').removeClass('is-invalid');
+            $('#roomCountError').text('').hide();
+            $('#selectEvent').val('');
+            $('#selectEvent').removeClass('is-invalid');
+            $('#selectEventError').text('').hide();
+            $('#eventPlace').removeClass('is-invalid');
+            $('#eventNameError').text('').hide();
+            $('#placeType').removeClass('is-invalid');
+            $('#placeTypeError').text('').hide();
             $('.error-message').text(''); // Clear all validation messages
         }
 
         // Close Modal Event - Clear Form & Errors
         $('#placeModal').on('hidden.bs.modal', function() {
             resetForm();
+            // Reset Add Rooms button state
+            const $addBtn = $('#addRoomsBtn');
+            $addBtn.removeClass('disabled-btn').removeAttr('data-bs-toggle data-bs-placement data-bs-title');
+            $addBtn.tooltip('dispose'); // fully remove tooltip
+            $('#room_count').removeData('original').removeData('edit-mode');
         });
 
         // Form Submission Handler
         $('#eventForm').on('submit', function(e) {
             e.preventDefault();
 
+            let selectEvent = $('#selectEvent').val ();
             let eventPlace = $('#eventPlace').val().trim();
             let placeType = $('#placeType').val();
-
+            let roomCount = $('#room_count').val();
 
             // Validation
             let valid = true;
+            if (!selectEvent) {
+                $('#selectEvent').addClass('is-invalid');
+                $('#selectEventError').text('Please select an event.').show();
+                valid = false;
+            } else {
+                $('#eventNameError').text('');
+            }
 
             if (!eventPlace) {
                 $('#eventPlace').addClass('is-invalid');
@@ -382,6 +577,28 @@ if (isset($_SESSION['alert'])) {
             } else {
                 $('#placeTypeError').text('');
             }
+
+            if (roomCount === '' || roomCount < 1 || roomCount > 100) {
+                $('#room_count').addClass('is-invalid');
+                $('#roomCountError').text('Please enter a number between 1 and 100.').show();
+                valid = false;
+            } else {
+                $('#roomCountError').text('');
+            }
+
+            let roomEntries = $('#roomFieldsContainer .room-entry');
+            roomEntries.each(function() {
+                let roomNumber = $(this).find('input[name$="[room_number]"]').val();
+                let capacity = $(this).find('input[name$="[capacity]"]').val();
+                if (!roomNumber) {
+                    $(this).find('input[name$="[room_number]"]').addClass('is-invalid');
+                    valid = false;
+                }
+                if (!capacity || capacity < 1 || capacity > 10) {
+                    $(this).find('input[name$="[capacity]"]').addClass('is-invalid');
+                    valid = false;
+                }
+            });
 
             if (!valid) return;
 
@@ -406,6 +623,8 @@ if (isset($_SESSION['alert'])) {
                         }).then(() => {
                             placeTable.ajax.reload();
                             $('#placeModal').modal('hide');
+                            $('#roomFieldsContainer').empty();
+                            // $('#hotelDetails').css('display', 'none');
                         });
                     } else {
                         Swal.fire({
@@ -430,10 +649,36 @@ if (isset($_SESSION['alert'])) {
 
 
         // Remove validation error as user types or changes selection
+        $('#selectEvent').on('change', function() {
+            if ($(this).val() !== '') {
+                $(this).removeClass('is-invalid');
+                $('#selectEventError').text('').hide();
+            }
+        });
+
         $('#eventPlace').on('input', function() {
             if ($(this).val().trim() !== '') {
                 $(this).removeClass('is-invalid');
                 $('#eventNameError').text('').hide();
+            }
+        });
+
+        $('#room_count').on('input', function() {
+            if ($(this).val().trim() !== '') {
+                $(this).removeClass('is-invalid');
+                $('#roomCountError').text('').hide();
+            }
+        });
+
+        $(document).on('input', 'input[name$="[room_number]"]', function() {
+            if ($(this).val().trim() !== '') {
+                $(this).removeClass('is-invalid');
+            }
+        });
+
+        $(document).on('input', 'input[name$="[capacity]"]', function() {
+            if ($(this).val().trim() !== '' && $(this).val() >= 1 && $(this).val() <= 10) {
+                $(this).removeClass('is-invalid');
             }
         });
 
@@ -443,7 +688,6 @@ if (isset($_SESSION['alert'])) {
                 $('#placeTypeError').text('').hide();
             }
         });
-
 
 
         $('#placeTable').on('click', '.delete-btn', function() {
@@ -503,5 +747,11 @@ if (isset($_SESSION['alert'])) {
         loadEvents();
         // Load place types on page load
         loadPlaceTypes().then(() => {}).catch(error => console.error('Initial load error:', error));
+
+        // Initialize Bootstrap tooltips globally (runs once)
+        $(function () {
+        $('[data-bs-toggle="tooltip"]').tooltip();
+        });
+
     });
 </script>

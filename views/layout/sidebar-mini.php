@@ -33,7 +33,7 @@ $current_page = basename($_SERVER['PHP_SELF']);
               <i class="nav-arrow bi bi-chevron-right"></i>
             </p>
           </a>
-          <ul class="nav nav-treeview">
+          <ul class="nav nav-treeview" style="padding-left: 15px;">
             <li class="nav-item">
               <a href="categories.php" class="nav-link <?= ($current_page == 'categories.php') ? 'active' : '' ?>">
                 <i class="nav-icon bi bi-record-circle-fill <?= ($current_page == 'categories.php') ? 'text-primary' : '' ?>"></i>
@@ -68,12 +68,12 @@ $current_page = basename($_SERVER['PHP_SELF']);
         </li>
 
         <li class="nav-item">
-          <a href="invites.php" class="nav-link">
+          <a href="invites.php" class="nav-link  <?= ($current_page == 'invites.php') ? 'active' : '' ?>">
             <p>
               <i class='fa fa-address-card'></i>
               Invites
-              <!-- <i class="nav-arrow bi bi-chevron-right"></i> -->
             </p>
+            <!-- <i class="nav-arrow bi bi-chevron-right"></i> -->
           </a>
         </li>
         <!-- <li class="nav-item <?= in_array($current_page, ['guest-management.php', 'stay-management.php']) ? 'menu-open' : '' ?>">
@@ -101,16 +101,35 @@ $current_page = basename($_SERVER['PHP_SELF']);
         </li> -->
 
 
-        <li class="nav-item">
-          <a href="reports.php" class="nav-link">
+        <li class="nav-item <?= in_array($current_page, ['general-report.php', 'room-allocation-report.php', 'available-room-report.php']) ? 'menu-open' : '' ?>">
+          <a href="#" class="nav-link">
             <p>
-              <i class="fa fa-file"></i>
+              <i class="fa fa-database" aria-hidden="true"></i>
               Reports
-              <!-- <i class="nav-arrow bi bi-chevron-right"></i> -->
+              <i class="nav-arrow bi bi-chevron-right"></i>
             </p>
           </a>
+          <ul class="nav nav-treeview" style="padding-left: 15px;">
+            <li class="nav-item">
+              <a href="general-report.php" class="nav-link <?= ($current_page == 'general-report.php') ? 'active' : '' ?>">
+                <i class="nav-icon fa fa-file-text"></i>
+                <p>General</p>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a href="room-allocation-report.php" class="nav-link <?= ($current_page == 'room-allocation-report.php') ? 'active' : '' ?>">
+                <i class="nav-icon fa fa-door-closed"></i>
+                <p>Room Allocation</p>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a href="available-room-report.php" class="nav-link <?= ($current_page == 'available-room-report.php') ? 'active' : '' ?>">
+                <i class="nav-icon fa fa-door-open"></i>
+                <p>Available Room</p>
+              </a>
+            </li>
+          </ul>
         </li>
-
       </ul>
     </nav>
   </div>

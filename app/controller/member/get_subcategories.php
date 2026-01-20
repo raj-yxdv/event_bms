@@ -8,7 +8,14 @@ $sql = "SELECT * FROM sub_categories";
 
 // Add WHERE clause if category_id is provided
 if (!empty($category_id)) {
-    $sql .= " WHERE category_id = ? AND id_deleted = 'N'";   
+    $sql .= " WHERE category_id = ? AND is_deleted = 'N'";   
+}
+else {
+    echo json_encode([
+    'status' => 'error',
+    'message' => 'not category_id'
+]);
+
 }
 $sql .= " ORDER BY sub_category_name ASC";
 

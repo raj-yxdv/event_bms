@@ -51,48 +51,91 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $family_id = trim($family_id);
                 if (!empty($family_id)) {
                     $sql = "SELECT 
-                        family_members.member_id AS familymember_id, 
-                        family_members.id AS family_member_table_id,
-                        family_members.name AS family_member_name,
-                        family_members.mobile_no AS family_member_mobile_no,
-                        members.last_name,
-                        members.station,
-                        members.road,
-                        members.city_name,
-                        members.state_id,
-                        members.category_id,
-                        members.sub_category_id,
-                        states.name AS state_name,
-                        categories.category_name,
-                        sub_categories.sub_category_name,
-                        guest_management.*,
-                        guest_management.id AS guest_management_id,
-                        guest_management.member_id AS guest_management_member_id,
-                        GROUP_CONCAT(places.place_name SEPARATOR ', ') AS place_names,
-                        GROUP_CONCAT(place_types.place_type SEPARATOR ', ') AS place_category_names,
-                        GROUP_CONCAT(DISTINCT gifts.gift_name SEPARATOR ', ') AS gift_names,
-                        events.event_place AS event_place
-                    FROM family_members 
-                    LEFT JOIN members ON members.id = family_members.member_id
-                    LEFT JOIN states ON states.id = members.state_id
-                    LEFT JOIN categories ON categories.id = members.category_id
-                    LEFT JOIN sub_categories ON sub_categories.id = members.sub_category_id
-                    LEFT JOIN guest_management ON guest_management.family_member_id = family_members.id
-                    LEFT JOIN places ON FIND_IN_SET(places.id, guest_management.place_type_id) > 0
-                    LEFT JOIN place_types ON places.place_type_id = place_types.id
-                    LEFT JOIN gifts ON FIND_IN_SET(gifts.id, guest_management.gift_id) > 0 
-                    LEFT JOIN events ON guest_management.event_id = events.id                  
-                    WHERE family_members.id = ?";
+                                fm.member_id AS familymember_id, 
+                                fm.id AS family_member_table_id,
+                                fm.name AS family_member_name,
+                                fm.mobile_no AS family_member_mobile_no,
+                                m.last_name,
+                                m.station,
+                                m.road,
+                                m.city_name,
+                                m.state_id,
+                                m.category_id,
+                                m.sub_category_id,
+                                s.name AS state_name,
+                                c.category_name,
+                                sc.sub_category_name,
+                                gm.*,
+                                gm.id AS guest_management_id,
+                                gm.member_id AS guest_management_member_id,
+
+                                DATE_FORMAT(gm.arrival_air_date, '%d-%m-%Y') AS arrival_air_date,
+                                DATE_FORMAT(gm.arrival_train_date, '%d-%m-%Y') AS arrival_train_date,
+                                DATE_FORMAT(gm.arrival_bus_date, '%d-%m-%Y') AS arrival_bus_date,
+                                DATE_FORMAT(gm.arrival_date, '%d-%m-%Y') AS arrival_date,
+                                DATE_FORMAT(gm.departure_air_date, '%d-%m-%Y') AS departure_air_date,
+                                DATE_FORMAT(gm.departure_train_date, '%d-%m-%Y') AS departure_train_date,
+                                DATE_FORMAT(gm.departure_bus_date, '%d-%m-%Y') AS departure_bus_date,
+                                DATE_FORMAT(gm.departure_date, '%d-%m-%Y') AS departure_date,
+
+                                GROUP_CONCAT(DISTINCT p.place_name
+                                            ORDER BY FIND_IN_SET(p.id, gm.place_type_id)
+                                            SEPARATOR ', ') AS place_names,
+
+                                GROUP_CONCAT(DISTINCT pt.place_type
+                                            ORDER BY FIND_IN_SET(p.id, gm.place_type_id)
+                                            SEPARATOR ', ') AS place_category_names,
+
+                                GROUP_CONCAT(DISTINCT g.gift_name SEPARATOR ', ') AS gift_names,
+                                e.event_place AS event_place,
+                                CONCAT_WS(' ', m.first_name, m.middle_name, m.last_name) AS full_family_name
+
+                            FROM family_members fm
+                            LEFT JOIN members m ON m.id = fm.member_id
+                            LEFT JOIN states s ON s.id = m.state_id
+                            LEFT JOIN categories c ON c.id = m.category_id
+                            LEFT JOIN sub_categories sc ON sc.id = m.sub_category_id
+                            LEFT JOIN guest_management gm ON gm.family_member_id = fm.id AND gm.event_id = ?
+                            LEFT JOIN places p ON FIND_IN_SET(p.id, gm.place_type_id) > 0
+                            LEFT JOIN place_types pt ON p.place_type_id = pt.id
+                            LEFT JOIN gifts g ON FIND_IN_SET(g.id, gm.gift_id) > 0
+                            JOIN events e ON e.id = ?
+                            WHERE fm.id = ?
+                            GROUP BY gm.id, fm.id;
+                        ";
                     $stmt = $conn->prepare($sql);
                     if (!$stmt) {
                         echo json_encode(['status' => 'error', 'message' => 'Database error: ' . $conn->error]);
                         exit;
                     }
-                    $stmt->bind_param("i", $family_id);
+                    $stmt->bind_param("iii", $event_id, $event_id, $family_id);
                     $stmt->execute();
                     $result = $stmt->get_result();
                     if ($result->num_rows > 0) {
                         $row = $result->fetch_assoc();
+                        if (!empty($row['check_in_date'])) {
+                            $dates = explode(',', $row['check_in_date']);
+                            $formatted = [];
+                            foreach ($dates as $d) {
+                                $d = trim($d);
+                                if ($d) {
+                                    $formatted[] = date('d-m-Y', strtotime($d));
+                                }
+                            }
+                            $row['check_in_date'] = implode(', ', $formatted);
+                        }
+
+                        if (!empty($row['check_out_date'])) {
+                            $dates = explode(',', $row['check_out_date']);
+                            $formatted = [];
+                            foreach ($dates as $d) {
+                                $d = trim($d);
+                                if ($d) {
+                                    $formatted[] = date('d-m-Y', strtotime($d));
+                                }
+                            }
+                            $row['check_out_date'] = implode(', ', $formatted);
+                        }
                         $data[] = $row;
                     }
                 }

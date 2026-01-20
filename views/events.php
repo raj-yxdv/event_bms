@@ -207,34 +207,84 @@
             },
             columns: [{
                     data: null,
-                    render: (data, type, row, meta) => meta.row + 1
+                    render: (data, type, row, meta) => {
+                        // meta.row + 1
+                        const startDate = row.start_date.split(' ')[0];
+                        const today = moment().format('YYYY-MM-DD');
+                        const isPast = startDate < today;
+                        
+                        return `<span ${isPast ? 'class="text-muted"' : ''}>${meta.row + 1}</span>`;
+                    }
                 },
                 {
                     data: "event_name",
-                    render: (data, type, row) => `<span class="event-invites" data-id="${row.id}" data-bs-toggle="modal" data-bs-target="#eventModal" style="cursor: pointer;">${data}</span>`
+                    render: (data, type, row) => {
+                        // Check if past event using start_date
+                        const startDate = row.start_date.split(' ')[0];
+                        const today = moment().format('YYYY-MM-DD');
+                        const isPast = startDate < today;
+                        
+                        return `<span class="event-invites ${isPast ? 'text-muted' : ''}" data-id="${row.id}" data-bs-toggle="modal" data-bs-target="#eventModal" style="cursor: pointer;">${data}</span>${isPast ? ' <span class="badge bg-secondary">Past</span>' : ''}`;
+                    }
                 },
                 {
-                    data: "event_place"
+                    data: "event_place",
+                    render: (data, type, row) => {
+                        // Check if past event using start_date
+                        const startDate = row.start_date.split(' ')[0];
+                        const today = moment().format('YYYY-MM-DD');
+                        const isPast = startDate < today;
+                        
+                        return `<span ${isPast ? 'class="text-muted"' : ''}>${data}</span>`;
+                    }
                 },
                 {
                     data: "start_date",
-                    render: data => moment(data).format("DD-MM-YYYY")
+                    render: (data, type, row) => {
+                        const startDate = data.split(' ')[0];
+                        const today = moment().format('YYYY-MM-DD');
+                        const formattedDate = moment(data).format("DD-MM-YYYY");
+                        const isPast = startDate < today;
+                        return `<span ${isPast ? 'class="text-muted"' : ''}>${formattedDate}</span>${isPast ? ' <span class="badge bg-secondary"></span>' : ''}`;
+                    }
                 },
                 {
                     data: "end_date",
-                    render: data => moment(data).format("DD-MM-YYYY")
+                    render: (data, type, row) => {
+                        const startDate = data.split(' ')[0];
+                        const today = moment().format('YYYY-MM-DD');
+                        const formattedDate = moment(data).format("DD-MM-YYYY");
+                        const isPast = startDate < today;
+                        return `<span ${isPast ? 'class="text-muted"' : ''}>${formattedDate}</span>${isPast ? ' <span class="badge bg-secondary"></span>' : ''}`;
+                    }
                 },
                 {
                     data: null,
-                    render: (data, type, row) => `
-                <button class="btn btn-warning edit-btn btn-sm" data-id="${row.id}" data-event_name="${row.event_name}" data-event_place="${row.event_place}" data-start_date="${row.start_date}" data-end_date="${row.end_date}">
-                    <i class="fa fa-edit"></i>
-                </button>
-                <button class="btn btn-danger delete-btn btn-sm" data-id="${row.id}">
-                    <i class="fa fa-trash"></i>
-                </button>
-                <input type="radio" name="eventSelect" class="event-radio ms-2" data-id="${row.id}" title="Set Default" style="vertical-align: middle;" ${row.is_active == "YES" ? 'checked' : ''}>
-            `
+                    render: (data, type, row) => {
+                        // Extract date part (assuming start_date is 'YYYY-MM-DD HH:MM:SS')
+                        const startDate = row.start_date.split(' ')[0];
+                        const today = moment().format('YYYY-MM-DD');  // e.g., "2025-10-01"
+                        const isPastEvent = startDate < today;
+
+                        let actions = `
+                            <button class="btn btn-danger delete-btn btn-sm" data-id="${row.id}">
+                                <i class="fa fa-trash"></i>
+                            </button>
+                        `;
+
+                        if (!isPastEvent) {
+                            // Show edit and radio only for future/today events
+                            actions = `
+                                <button class="btn btn-warning edit-btn btn-sm" data-id="${row.id}" data-event_name="${row.event_name}" data-event_place="${row.event_place}" data-start_date="${row.start_date}" data-end_date="${row.end_date}">
+                                    <i class="fa fa-edit"></i>
+                                </button>
+                                ${actions}  <!-- Append delete after edit -->
+                                <input type="radio" name="eventSelect" class="event-radio ms-2" data-id="${row.id}" title="Set Default" style="vertical-align: middle;" ${row.is_active == "YES" ? 'checked' : ''}>
+                            `;
+                        }
+
+                        return actions;
+                    }
                 }
             ],
             responsive: true,

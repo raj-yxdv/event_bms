@@ -29,25 +29,46 @@ function countMembers($conn)
 
 function countMembersAndFamilyMembers($conn)
 {
-    $sql = "SELECT COUNT(*) AS member_count FROM members WHERE is_deleted = 'N'";
+    // $sql = "SELECT COUNT(*) AS member_count FROM members WHERE is_deleted = 'N'";
     $sql2 = "SELECT COUNT(*) AS family_member_count FROM family_members WHERE is_deleted = 'N'";
 
     // Execute queries using MySQLi instead of pg_query (since the rest of your code is MySQLi)
-    $result = $conn->query($sql);
+    // $result = $conn->query($sql);
     $result2 = $conn->query($sql2);
 
-    if ($result && $result2) {
-        $row = $result->fetch_assoc();
+    // if ($result && $result2) {
+    //     $row = $result->fetch_assoc();
+    //     $row2 = $result2->fetch_assoc();
+
+    //     $member_count = $row['member_count'];
+    //     $family_member_count = $row2['family_member_count'];
+    //     $total_count = $member_count + $family_member_count;
+
+    //     return [
+    //         'member_count' => $member_count,
+    //         'family_member_count' => $family_member_count,
+    //         'total_count' => $total_count
+    //     ];
+    // } else {
+    //     echo "Error: " . $conn->error;
+    //     return [
+    //         'member_count' => 0,
+    //         'family_member_count' => 0,
+    //         'total_count' => 0
+    //     ];
+    // }
+
+    if ($result2) {
+        // $row = $result->fetch_assoc();
         $row2 = $result2->fetch_assoc();
 
-        $member_count = $row['member_count'];
+        // $member_count = $row['member_count'];
         $family_member_count = $row2['family_member_count'];
-        $total_count = $member_count + $family_member_count;
 
         return [
-            'member_count' => $member_count,
-            'family_member_count' => $family_member_count,
-            'total_count' => $total_count
+            // 'member_count' => $member_count,
+            // 'family_member_count' => $family_member_count,
+            'total_count' => $family_member_count
         ];
     } else {
         echo "Error: " . $conn->error;

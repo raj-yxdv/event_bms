@@ -17950,10 +17950,10 @@ html.maximized-card {
 }
 
 /* Checkbox styling */
-#tiffinCheck {
+#detailModal input[type="checkbox"] {
   background-color: #FAF9F6;
   /* Background color */
-  border: 3px solid blue;
+  /* border: 3px solid blue; */
   /* Blue border */
   width: 20px;
   /* Width of the checkbox */
@@ -17973,7 +17973,7 @@ html.maximized-card {
 
 
 
-#tiffinCheck:checked {
+#detailModal input[type="checkbox"]:checked {
   background-color: #A0D1FF;
   /* Optional: Change the background when checked */
 }

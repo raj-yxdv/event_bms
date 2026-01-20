@@ -32,8 +32,35 @@ try {
     
     // Fetch all data
     $rows = [];
+    $timeFields = [
+        'arrival_air_toa',
+        'arrival_train_toa',
+        'arrival_bus_toa',
+        'arrival_toa',
+        'departure_air_tod',
+        'departure_train_tod',
+        'departure_bus_tod',
+        'departure_tod'
+    ];
+
     while ($row = $result->fetch_assoc()) {
-        $rows[] = $row;  // Add each row to the array
+        foreach ($timeFields as $field) {
+            if (isset($row[$field]) && $row[$field] !== null && $row[$field] !== '') {
+                // Try to parse and format time
+                $time = date_create_from_format('H:i:s', $row[$field]);
+                if ($time) {
+                    $row[$field] = $time->format('H:i'); // Format to HH:MM
+                } else {
+                    // If not in H:i:s format, attempt other common formats
+                    $time = date_create($row[$field]);
+                    if ($time) {
+                        $row[$field] = $time->format('H:i');
+                    }
+                }
+            }
+        }
+
+        $rows[] = $row;
     }
 
     // Prepare response

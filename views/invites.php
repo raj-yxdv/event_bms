@@ -1,6 +1,6 @@
 <?php include 'layout/header.php'; ?>
 
-<style>
+<!-- <style>
     /* Ensure the table container takes full available width */
     .custom-responsive {
         width: 100%;
@@ -101,10 +101,10 @@
     }
 
     /* Fix padding and alignment for responsive cells */
-    table.dataTable.dtr-inline.collapsed>tbody>tr>td.dtr-data,
+    /* table.dataTable.dtr-inline.collapsed>tbody>tr>td.dtr-data,
     table.dataTable.dtr-inline.collapsed>tbody>tr>th.dtr-data {
         padding-left: 30px;
-    }
+    } */
 
     /* Action column button spacing and layout */
     #inviteFamilyMemberTable .dt-body-center .add-family-details-btn,
@@ -120,6 +120,128 @@
         text-align: left;
         vertical-align: middle;
     }
+</style> -->
+
+<style>
+    /* Ensure the table container takes full available width */
+    .custom-responsive {
+        width: 100%;
+        overflow-x: hidden; /* Prevent horizontal scroll */
+        box-sizing: border-box;
+    }
+
+    /* Table setup */
+    .custom-responsive table {
+        width: 100% !important;
+        table-layout: auto; /* Allow columns to adjust dynamically */
+    }
+
+    /* When "Uninvited Members" filter is selected */
+    body.uninvited-filter .custom-responsive table {
+        width: 100% !important;
+        table-layout: auto;
+    }
+
+    /* When sidebar is collapsed */
+    body.sidebar-collapse .custom-responsive {
+        display: flex;
+        justify-content: center;
+        overflow-x: hidden !important;
+    }
+
+    body.sidebar-collapse .custom-responsive table {
+        width: 100% !important;
+        table-layout: auto;
+    }
+
+    .table-controls {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 10px;
+    }
+
+    .table-controls .dataTables_length {
+        flex: 0 0 auto;
+    }
+
+    .table-controls .dataTables_filter {
+        flex: 0 0 auto;
+    }
+
+    /* For very large screens */
+    @media screen and (min-width: 1500px) {
+        .custom-responsive {
+            width: 100%;
+            margin: 0 auto;
+            justify-content: center;
+        }
+
+        .custom-responsive table {
+            width: 100% !important;
+            table-layout: auto;
+        }
+
+        body.sidebar-collapse .custom-responsive {
+            display: flex;
+            justify-content: center;
+            overflow-x: hidden !important;
+        }
+
+        body.sidebar-collapse .custom-responsive table {
+            width: 100% !important;
+            table-layout: auto;
+        }
+    }
+
+    .uninvite-btn {
+        margin-top: 5px;
+    }
+
+    .un-oneday-btn {
+        margin-top: 5px;
+    }
+
+    body.sidebar-collapse .uninvite-btn {
+        margin-top: 0 !important;
+    }
+
+    body.sidebar-collapse .un-oneday-btn {
+        margin-top: 0 !important;
+    }
+
+    /* DataTables responsive plugin adjustments */
+    table.dataTable.dtr-inline.collapsed > tbody > tr > td.dtr-control:before,
+    table.dataTable.dtr-inline.collapsed > tbody > tr > th.dtr-control:before {
+        content: '\f067';
+        font-family: 'Font Awesome 6 Free';
+        font-weight: 900;
+    }
+
+    /* Action column button spacing and layout */
+    #inviteFamilyMemberTable .dt-body-center .add-family-details-btn,
+    #inviteFamilyMemberTable .dt-body-center .uninvite-btn,
+    #inviteFamilyMemberTable .dt-body-center .un-oneday-btn {
+        margin-right: 5px;
+    }
+
+    #inviteFamilyMemberTable .dt-body-center .btn {
+        white-space: nowrap;
+    }
+
+    #inviteFamilyMemberTable td:last-child {
+        text-align: left;
+        vertical-align: middle;
+    }
+
+    .btn-excel {
+        background-color: #28a745; color: white; font-size: 16px; padding: 8px 16px; border: 1px solid #28a745; border-radius: 4px; margin-right: 5px;
+    }
+
+    .btn-pdf {
+       background-color: #dc3545; color: white; font-size: 16px; padding: 8px 16px; border: 1px solid #dc3545; border-radius: 4px;
+    }
+    
 </style>
 
 <!-- Ensure Font Awesome is included -->
@@ -154,7 +276,7 @@
             <div class="col-md-4">
                 <label for="inviteFilter">Invited or Uninvited Members Filter:</label>
                 <select id="inviteFilter" class="form-select">
-                    <option>Select Filter</option>
+                    <option>ALL</option>
                     <option value="invited">Invited Members</option>
                     <option value="uninvited">Uninvited Members</option>
                 </select>
@@ -162,7 +284,8 @@
         </div>
     </div>
     <div class="container text-end mt-3">
-        <button id="inviteButton" class="btn btn-primary" disabled>Invite</button>
+        <button id="oneDayButton" class="btn btn-success d-none" disabled title="One-Day/Same-Day Event">Attending for One Day</button>
+        <button id="inviteButton" class="btn btn-primary" disabled title="Invite Members">Invite</button>
     </div>
     <div class="container mb-3">
         <div class="col-md-12">
@@ -182,9 +305,8 @@
                         <th>ID</th>
                         <th style="background-color: E8E8E8;">Member Name</th>
                         <th>Family Name</th>
-                        <th>Contact No</th>
+                        <th>Contact</th>
                         <th>Category</th>
-                        <th>Subcategory</th>
                         <th><i class="fa fa-plane" style="font-size:20px; transform: rotate(15deg);" title="Arrival"></i><br>
                             <hr style="width: 20px; margin: 5px auto; border: 1px solid;">
                         </th>
@@ -270,81 +392,130 @@
                         <input type="hidden" name="memberId" id="detailMemberId">
                         <input type="hidden" name="familyMemberId" id="detailFamilyMemberId">
                         <input type="hidden" name="placeCount" id="placeCount" value="1">
-                        <div class="row mb-3">
-                            <div class="col-md-4">
-                                <h5 style="color: green;" for="arrivalMode">Arrival Details</h5>
-                                <select id="arrivalMode" class="form-select">
-                                    <option value="">Select Arrival Mode</option>
-                                    <option value="air">Air</option>
-                                    <option value="train">Train</option>
-                                    <option value="road">Road</option>
-                                </select>
-                            </div>
-                            <div class="col-md-8" id="arrivalDynamicFields"></div>
-                        </div>
-                        <div class="row mb-3" id="arrivalDetailsRow"></div>
-                        <div class="row mb-3">
-                            <div class="col-md-4">
-                                <h5 style="color: red;" for="departureMode">Departure Details</h5>
-                                <select id="departureMode" class="form-select">
-                                    <option value="">Select Departure Mode</option>
-                                    <option value="air">Air</option>
-                                    <option value="train">Train</option>
-                                    <option value="road">Road</option>
-                                </select>
-                            </div>
-                            <div class="col-md-8" id="departureDynamicFields"></div>
-                        </div>
-                        <div class="row mb-3" id="departureDetailsRow"></div>
-                        <div class="row mb-3" id="tiffinRow" style="display: none;">
-                            <div class="col-md-12">
-                                <div class="form-check form-check-inline">
-                                    <h5 style="color: forestgreen;" class="form-check-label" for="tiffinCheck">Tiffin</h5>
-                                    <input type="checkbox" class="form-check-input" id="tiffinCheck" name="tiffin">
+                        <div id="section-arrival" class="detail-section"></div>
+                            <div class="row mb-3">
+                                <div class="col-md-4">
+                                    <div class="form-check form-check-inline">
+                                        <h5 style="color: green;" for="arrivalMode">Arrival Details</h5>
+                                        <label for="arrivalNA" class="form-check-label" style="margin-bottom: 8px; margin-left: 10px;">N/A</label>
+                                        <input type="checkbox" class="form-check-input" name="arrivalNA" id="arrivalNA" style="margin-bottom: 8px;">
+                                    </div>
+
+                                    <select id="arrivalMode" class="form-select">
+                                        <option value="">Select Arrival Mode</option>
+                                        <option value="air">Air</option>
+                                        <option value="train">Train</option>
+                                        <option value="road">Road</option>
+                                    </select>
                                 </div>
+                                <div class="col-md-8" id="arrivalDynamicFields"></div>
                             </div>
-                        </div>
-                        <h5 style="color: brown;">Stay Details</h5>
-                        <div class="row mb-3" id="placeDetailsContainer">
-                            <div class="place-entry" data-index="1">
-                                <div class="row mb-2">
-                                    <div class="col-md-3">
-                                        <label for="placeType_1">Select Place</label>
-                                        <select class="form-select" id="placeType_1" name="places[1][place_id]">
-                                            <option value="">Select Place Type</option>
-                                        </select>
+                            <div class="row mb-3" id="arrivalDetailsRow"></div>
+                        <div>
+                        <div id="section-departure" class="detail-section">
+                            <div class="row mb-3">
+                                <div class="col-md-4">
+                                    <!-- d-flex align-items-center gap-2 pb-1 -->
+                                    <div class="form-check form-check-inline">
+                                        <h5 style="color: red;" for="departureMode">Departure Details</h5>
+                                        <label for="departureNA" class="form-check-label" style="margin-bottom: 8px; margin-left: 10px;">N/A</label>
+                                        <input type="checkbox" class="form-check-input" name="departureNA" id="departureNA" style="margin-bottom: 8px;">
                                     </div>
-                                    <div class="col-md-2">
-                                        <label for="placeRoomNo_1">Place Room No</label>
-                                        <input type="text" class="form-control" id="placeRoomNo_1" name="places[1][room_no]">
-                                    </div>
-                                    <!-- <div class="col-md-3">
-                                        <label for="placeAddress_1">Place Address</label>
-                                        <textarea class="form-control" id="placeAddress_1" name="places[1][address]" rows="2"></textarea>
-                                    </div> -->
-                                    <div class="col-md-2">
-                                        <label for="checkIn_1">Check In</label>
-                                        <input type="date" class="form-control" id="checkIn_1" name="places[1][check_in]">
-                                    </div>
-                                    <div class="col-md-2">
-                                        <label for="checkOut_1">Check Out</label>
-                                        <input type="date" class="form-control" id="checkOut_1" name="places[1][check_out]">
-                                    </div>
-                                    <div class="col-md-12 text-end">
-                                        <button type="button" class="btn btn-danger btn-sm remove-place" style="display: none;">Remove</button>
+                                    <select id="departureMode" class="form-select">
+                                        <option value="">Select Departure Mode</option>
+                                        <option value="air">Air</option>
+                                        <option value="train">Train</option>
+                                        <option value="road">Road</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-8" id="departureDynamicFields"></div>
+                            </div>
+                            <div class="row mb-3" id="departureDetailsRow"></div>
+                            <div class="row mb-3" id="tiffinRow" style="display: none;">
+                                <div class="col-md-12">
+                                    <div class="form-check form-check-inline">
+                                        <h5 style="color: forestgreen;" class="form-check-label" for="tiffinCheck">Tiffin</h5>
+                                        <input type="checkbox" class="form-check-input" id="tiffinCheck" name="tiffin">
+                                        <label for="tiffinNA" class="form-check-label" style="margin-left: 5px;">N/A</label>
+                                        <input type="checkbox" class="form-check-input" name="tiffinNA" id="tiffinNA">
                                     </div>
                                 </div>
                             </div>
                         </div>
-                        <div class="row mb-1">
-                            <div class="col-md-12 text-end">
-                                <button type="button" class="btn btn-info" id="addMoreplace">Add More</button>
+                        <div id="section-stay" class="detail-section">
+                            <div class="row mb-3">
+                                <div class="col-md-4">
+                                    <div class="form-check form-check-inline">
+                                        <h5 style="color: brown;">Stay Details</h5>
+                                        <label for="stayNA" class="form-check-label" style="margin-bottom: 8px; margin-left: 10px;">N/A</label>
+                                        <input type="checkbox" class="form-check-input" name="stayNA" id="stayNA" style="margin-bottom: 8px;">
+                                    </div>
+                                </div>
+                            </div>
+        
+                            <div class="row mb-3" id="placeDetailsContainer">
+                                <div class="place-entry" data-index="1">
+                                    <div class="row mb-2">
+                                        <div class="col-md-3">
+                                            <label for="placeType_1">Select Place</label>
+                                            <select class="form-select" id="placeType_1" name="places[1][place_id]">
+                                                <option value="">Select Place Type</option>
+                                            </select>
+                                        </div>
+                                        <!-- <div class="col-md-2">
+                                            <label for="placeRoomNo_1">Place Room No</label>
+                                            <input type="text" class="form-control" id="placeRoomNo_1" name="places[1][room_no]">
+                                        </div> -->
+                                        
+                                        <div class="col-md-2">
+                                            <label for="placeRoomNo_1">Place Room No</label>
+                                            <select class="form-select" id="placeRoomNo_1" name="places[1][room_number]">
+                                                <option value="">Select Room No.</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-2">
+                                            <label for="roomCapacity_1">Room Capacity</label>
+                                            <input type="text" class="form-control" id="roomCapacity_1" name="places[1][room_capacity]" readonly>
+                                        </div>
+                                        <!-- <div class="col-md-3">
+                                            <label for="placeAddress_1">Place Address</label>
+                                            <textarea class="form-control" id="placeAddress_1" name="places[1][address]" rows="2"></textarea>
+                                        </div> -->
+                                        <div class="col-md-2">
+                                            <label for="checkIn_1">Check In</label>
+                                            <input type="date" class="form-control" id="checkIn_1" name="places[1][check_in]">
+                                        </div>
+                                        <div class="col-md-2">
+                                            <label for="checkOut_1">Check Out</label>
+                                            <input type="date" class="form-control" id="checkOut_1" name="places[1][check_out]">
+                                        </div>
+                                        <div class="col-md-12 text-end">
+                                            <button type="button" class="btn btn-danger btn-sm remove-place" style="display: none;">Remove</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="add-more-button-section row mb-1">
+                                <div class="col-md-12 text-end">
+                                    <button type="button" class="btn btn-info" id="addMoreplace">Add More</button>
+                                </div>
                             </div>
                         </div>
-                        <h5 style="color: darkorange;">Gifts</h5>
-                        <div class="row mb-3">
-                            <div class="col-md-12">
-                                <div id="giftCheckboxes" class="gift-checkbox-container d-flex flex-nowrap overflow-auto mx-3"></div>
+                        <div id="section-gifts" class="detail-section"></div>
+                            <div class="row mb-3">
+                                <div class="col-md-4">
+                                    <div class="form-check form-check-inline">
+                                        <h5 style="color: darkorange;">Gifts</h5>
+                                        <label for="giftNA" class="form-check-label" style="margin-bottom: 8px; margin-left: 10px;">N/A</label>
+                                        <input type="checkbox" class="form-check-input" name="giftNA" id="giftNA" style="margin-bottom: 8px;">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row mb-3">
+                                <div class="col-md-12">
+                                    <!-- d-flex flex-nowrap  -->
+                                    <div id="giftCheckboxes" class="gift-checkbox-container overflow-auto mx-3"></div>
+                                </div>
                             </div>
                         </div>
                     </form>
@@ -364,6 +535,7 @@
     $(document).ready(function() {
         let familyMemberTable;
         let invitedFamilyMembers = new Set();
+        let oneDayFamilyMembers = new Set();
         let detailData = {};
         let placeCount = 1;
 
@@ -377,13 +549,28 @@
                 },
                 dataType: 'json',
                 success: function(response) {
-                    if (response && Array.isArray(response.data)) {
+                    // console.log('loadPlaceTypes AJAX response:', response);
+                    if (response && response.success && Array.isArray(response.data)) {
+                        // Success case: Data is available
                         if (index !== null) {
                             populatePlaceDropdown(response.data, index);
                         } else {
                             populatePlaceDropdown(response.data);
                         }
-                        if (typeof callback === 'function') callback();
+                    } else {
+                        // Handle success: false (e.g., 'No data found' or 'Invalid event ID')
+                        // console.warn('No place data found:', response.message || 'Unknown error');
+                        if (index !== null) {
+                            populatePlaceDropdown([], index); // Pass empty array to clear dropdown
+                        } else {
+                            populatePlaceDropdown([]); // Pass empty array to clear dropdown
+                        }
+                        // Optionally show a message to the user
+                        // alert('No places available for this event.');
+                    }
+                    if (typeof callback === 'function') {
+                        // console.log('Calling loadPlaceTypes callback');
+                        callback();
                     }
                 },
                 error: function(xhr, status, error) {
@@ -411,14 +598,97 @@
             });
         }
 
+        function loadPlaceRooms(placeTypeId, index, existingRoomNo = null, callback = null) {
+            $.ajax({
+                url: '<?= CONTROLLER_URL ?>/place/get-rooms-by-place-id.php',
+                type: 'POST',
+                data: {
+                    place_type_id: placeTypeId,
+                    ...(existingRoomNo && { existing_room_no: existingRoomNo })
+                },
+                dataType: 'json',
+                success: function(response) {
+                    if (response && response.success && Array.isArray(response.data)) {
+                        populateRoomDropdown(response.data, index);
+                    } else {
+                        populateRoomDropdown([], index);
+                    }
+                    if (typeof callback === 'function') callback();
+                },
+                error: function(xhr, status, error) {
+                    console.error('AJAX error fetching rooms:', error);
+                    if (typeof callback === 'function') callback();
+                }
+            });
+        }
+
+        function populateRoomDropdown(rooms, index) {
+            let $select = $(`#placeRoomNo_${index}`);
+            let $capacity = $(`#roomCapacity_${index}`);
+            const currentValue = $select.val();
+
+            console.log("inside populate Room Dropdown");
+            $select.empty();
+
+            if (rooms.length === 0) {
+                // If no rooms available
+                $select.append('<option value="">No rooms available</option>');
+                $capacity.val(""); // clear capacity field
+                return; // nothing else to do
+            }
+
+            $select.append('<option value="">Select Room No.</option>');
+
+            // console.log(rooms);
+            rooms.forEach(room => {
+                $select.append(`<option value="${room.room_number}" data-capacity="${room.available_capacity}">${room.room_number}</option>`);
+            });
+
+            console.log("inside populate Room Dropdown after populating");
+            // Restore selected value if still valid
+            if (currentValue && $select.find(`option[value="${currentValue}"]`).length) {
+                $select.val(currentValue);
+            }
+
+            // Restore selected value if still valid
+            if (currentValue && $select.find(`option[value="${currentValue}"]`).length) {
+                $select.val(currentValue).trigger('change'); // also trigger change to set capacity
+            } else {
+                $capacity.val(""); // clear if no valid room selected
+            }
+        }
+
+        $(document).on('change', '[id^="placeType_"]', function() {
+            const index = $(this).attr('id').split('_')[1];
+            const placeTypeId = $(this).val();
+            console.log("Index: ",index, " PLace Type Id: ", placeTypeId);
+
+            if (placeTypeId) {
+                console.log("inside if in change event listener function");
+                loadPlaceRooms(placeTypeId, index);
+            } else {
+                populateRoomDropdown([], index); // clear rooms if no placeType selected
+            }
+        });
+
+        $(document).on('change', '[id^="placeRoomNo_"]', function() {
+            const index = $(this).attr('id').split('_')[1];
+            const $selected = $(this).find(':selected');
+            // Use nullish coalescing (??) to preserve 0 as a valid value
+            const capacity = $selected.data('capacity') ?? '';
+            $(`#roomCapacity_${index}`).val(capacity);
+        });
+
         function updateVisibility(hasEventSelected) {
             if (hasEventSelected) {
                 $('#tableContainer').show();
                 $('#inviteButton').show();
+                $('#oneDayButton').show();
                 $('#noEventMessage').hide();
             } else {
                 $('#tableContainer').hide();
                 $('#inviteButton').hide();
+                $('#oneDayButton').hide();
                 $('#noEventMessage').show();
             }
         }
@@ -426,6 +696,11 @@
         function updateInviteButton() {
             let checkedCount = $('.row-check:checked').length;
             $('#inviteButton').prop('disabled', checkedCount === 0);
+        }
+
+        function updateOneDayButton() {
+            let checkedCount = $('.row-check:checked').length;
+            $('#oneDayButton').prop('disabled', checkedCount === 0);
         }
 
         let eventDates = {};
@@ -437,6 +712,7 @@
                 dataType: 'json',
                 success: function(response) {
                     if (response.data) {
+                        response.data.sort((a, b) => a.event_name.localeCompare(b.event_name));
                         const currentDate = new Date();
                         currentDate.setHours(0, 0, 0, 0);
 
@@ -585,7 +861,9 @@
 
         function loadFamilyMembers(callback) {
             const selectedEventId = $('#eventSelect').val();
+            // console.log(selectedEventId);
             if (!selectedEventId) {
+                // console.log(selectedEventId);
                 updateVisibility(false);
                 $('#tableContainer').hide();
                 if (familyMemberTable) {
@@ -609,7 +887,10 @@
                     $('#inviteFamilyMemberTable').removeClass('loading');
                     if (response.status === 'success' && response.data) {
                         invitedFamilyMembers.clear();
+                        oneDayFamilyMembers.clear();
 
+
+                        // console.log(response.data);
                         // Filter to include only family members (those with family_member_id)
                         const filteredFamilyMembers = response.data
                             .filter(row => row.family_member_id)
@@ -626,6 +907,15 @@
                                 invitedFamilyMembers.add(String(row.family_member_id));
                             }
                         });
+
+                        // Populate oneDayFamilyMembers based on family_member_checked
+                        filteredFamilyMembers.forEach(row => {
+                            if (row.family_member_oneday_checked === "true" || row.family_member_oneday_checked === true) {
+                                oneDayFamilyMembers.add(String(row.family_member_id));
+                            }
+                        });
+
+                        // console.log(oneDayFamilyMembers);
 
                         let processedData = processFamilyMemberData(filteredFamilyMembers);
                         if (!familyMemberTable) {
@@ -659,6 +949,7 @@
         function processFamilyMemberData(rawData) {
             const familyMembers = {};
 
+            // console.log(rawData);
             rawData.forEach(row => {
                 if (row.family_member_id && !familyMembers[row.family_member_id]) {
                     // Combine full address
@@ -669,6 +960,17 @@
                     let fullName = [row.first_name, row.middle_name, row.last_name]
                         .filter(name => name && name.trim() !== '')
                         .join(' ');
+
+                    // Check if family_member_id is in oneDayFamilyMembers
+                    // console.log(oneDayFamilyMembers); // Set(4) {'6', '7', '9', '12'}
+                    // oneDayFamilyMembers.forEach(value => console.log(typeof value)); // Logs 'string' for each value
+                    // console.log(row.family_member_id);
+                    // console.log(typeof row.family_member_id); // Logs 'number'
+                    // const isOneDayMember = oneDayFamilyMembers.has(row.family_member_id);
+                    // console.log(isOneDayMember);
+
+                    const isOneDayMember = oneDayFamilyMembers.has(String(row.family_member_id));
+
                     familyMembers[row.family_member_id] = {
                         id: String(row.family_member_id),
                         contact_name: row.family_member_name,
@@ -678,15 +980,36 @@
                         category: row.category || 'N/A',
                         subcategory: row.sub_cat_name || 'N/A',
                         member_id: row.member_id,
-                        arrival_check: row.arrival_transport_valid_check,
-                        depature_check: row.departure_transport_valid_check,
-                        stay_check: row.stay_check,
-                        gift_id: row.gift_id,
-                        tiffin: row.tiffin,
+                        arrival_check_test: row.arrival_transport_valid_check,
+                        // arrival_check: isOneDayMember ? 'N/A' : row.arrival_transport_valid_check,
+                        // departure_check: isOneDayMember ? 'N/A' : row.departure_transport_valid_check,
+                        arrival_check: isOneDayMember
+                        ? 'N/A'
+                        : (row.arrival_notes && row.arrival_notes === 'N/A'
+                            ? 'N/A'
+                            : row.arrival_transport_valid_check),
+
+                        departure_check: isOneDayMember
+                        ? 'N/A'
+                        : (row.departure_notes && row.departure_notes === 'N/A'
+                            ? 'N/A'
+                            : row.departure_transport_valid_check),
+                        // stay_check: isOneDayMember ? 'N/A' : row.stay_check,
+                        stay_check: isOneDayMember
+                        ? 'N/A'
+                        : (row.stay_notes && row.stay_notes === 'N/A'
+                            ? 'N/A'
+                            : row.stay_check),
+                        // gift_id: row.gift_id,
+                        gift_id: row.gift_notes && row.gift_notes === 'N/A'
+                            ? 'N/A'
+                            : row.gift_id,
+                        tiffin: isOneDayMember ? 'N/A' : row.tiffin,
                         filterInvitedOrUninvited: row.family_member_checked
                     };
                 }
             });
+            // console.log(familyMembers);
 
             return Object.values(familyMembers);
         }
@@ -696,137 +1019,167 @@
         function initializeTable(data) {
             let table = $('#inviteFamilyMemberTable').DataTable({
                 "data": data,
+                "drawCallback": function(settings) {
+                    var api = this.api();
+                    var startIndex = api.page.info().start; // Get the starting index of the current page
+                    api.rows({ page: 'current' }).every(function(rowIdx, tableLoop, rowLoop) {
+                        var serialNo = startIndex + rowLoop + 1; // Calculate serial number with page offset
+                        $(this.node()).find('td:eq(1)').html(serialNo); // Update the serial number column (2nd column)
+                    });
+                },
                 "columns": [{
                         "data": null,
                         "orderable": false,
+                        "searchable": false,
                         "render": function(data) {
-                            let isInvited = invitedFamilyMembers.has(String(data.id));
+                            // let isInvited = invitedFamilyMembers.has(String(data.id));
                             return `<input type="checkbox" class="row-check" data-id="${data.id}">`;
-                        },
-                        // "width": "6%"
+                        }
                     },
                     {
                         "data": null,
                         "render": function(data, type, row, meta) {
                             return meta.row + 1;
-                        },
-                        // "width": "5%"
+                        }
                     },
                     {
                         "data": 'contact_name',
-                        // "render": function(data) {
-                        //     let isInvited = invitedFamilyMembers.has(String(data.id));
-                        //     let invitedMark = isInvited ? '<i class="fas fa-check text-success me-2"></i>' : '';
-                        //     return invitedMark + data.contact_name;
-                        // },
-                        // "width": "7%"
                         createdCell: (cell, rowData, rowIndex, colIndex, settings) => {
-                        // Apply red color and white text color for debited column
-                        $(cell).css({
-                            'color': 'black',
-                            'background-color': 'E8E8E8'
-                        });
-                    }
+                            $(cell).css({
+                                'color': 'black',
+                                'background-color': '#E8E8E8'
+                            });
+                        }
                     },
                     {
-                        "data": "full_name",
-                        // "width": "7%"
+                        "data": "full_name"
                     },
-
                     {
                         "data": "contact_no",
-                        // "width": "7%"
+                        "width": "25px"
                     },
                     {
-                        "data": "category",
-                        // width: "7%"
+                        "data": "category", 
+                        "width": "8%"
                     },
-                    {
-                        "data": "subcategory",
-                        // "width": "7%"
-                    },
+                    // {
+                    //     "data": "subcategory"
+                    // },
                     {
                         "data": "arrival_check",
+                        "orderable": false,
+                        "searchable": false,
                         "render": function(data, type, row) {
                             if (data === true) {
                                 return "<i class='fa fa-check' style='color: green; font-size: 20px;'></i>";
-                            } else {
+                            } else if (data === false){
                                 return "<i class='fa fa-times' style='color: red; font-size: 20px;'></i>";
+                            } else {
+                                return 'N/A';
                             }
                         },
-                        // "width": "5%",
-                        className: 'text-center'
+                        className: 'text-center', 
+                        "width": "2px"
                     },
                     {
-                        "data": "depature_check",
+                        "data": "departure_check",
+                        "orderable": false,
+                        "searchable": false,
                         "render": function(data, type, row) {
                             if (data === true) {
                                 return "<i class='fa fa-check' style='color: green; font-size: 20px;'></i>";
-                            } else {
+                            } else if (data === false) {
                                 return "<i class='fa fa-times' style='color: red; font-size: 20px;'></i>";
+                            } else {
+                                return 'N/A';
                             }
                         },
-                        // "width": "5%",
-                        className: 'text-center'
+                        className: 'text-center', 
+                        "width": "2px"
                     },
                     {
                         "data": "stay_check",
+                        "orderable": false,
+                        "searchable": false,
                         "render": function(data, type, row) {
                             if (data === true) {
                                 return "<i class='fa fa-check' style='color: green; font-size: 20px;'></i>";
-                            } else {
+                            } else if (data === false) {
                                 return "<i class='fa fa-times' style='color: red; font-size: 20px;'></i>";
+                            } else {
+                                return 'N/A';
                             }
                         },
-                        // "width": "5%",
-                        className: 'text-center'
+                        className: 'text-center',
+                        "width": "2px"
                     },
                     {
                         "data": "gift_id",
+                        "orderable": false,
+                        "searchable": false,
                         "render": function(data, type, row) {
                             if (data !== '' && data !== null) {
+                                if(data === 'N/A') {
+                                    return 'N/A';
+                                }
                                 return "<i class='fa fa-check' style='color: green; font-size: 20px;'></i>";
                             } else {
                                 return "<i class='fa fa-times' style='color: red; font-size: 20px;'></i>";
                             }
                         },
-                        // "width": "5%",
-                        className: 'text-center'
+                        className: 'text-center', 
+                        "width": "2px"
                     },
                     {
                         "data": "tiffin",
+                        "orderable": false,
+                        "searchable": false,
                         "render": function(data, type, row) {
                             if (data == 'Yes') {
                                 return "<i class='fa fa-check' style='color: green; font-size: 20px;'></i>";
+                            } else if (data == 'N/A') {
+                                return 'N/A';
                             } else {
                                 return "<i class='fa fa-times' style='color: red; font-size: 20px;'></i>";
                             }
                         },
-                        // "width": "5%",
-                        className: 'text-center'
+                        className: 'text-center', 
+                        "width": "2px"
                     },
                     {
                         "data": null,
+                        "orderable": false,
+                        "searchable": false,
                         "render": function(data) {
                             let isInvited = invitedFamilyMembers.has(String(data.id));
+                            let isOneDay = oneDayFamilyMembers.has(String(data.id));
                             return `
-                        <button class="btn btn-sm btn-info add-family-details-btn" 
-                                data-family-id="${data.id}"
-                                data-member-id="${data.member_id}"
-                                title="Add Family Details">
-                            <i class="fas fa-plus"></i> Details
-                        </button>
-                        <button class="btn btn-sm btn-warning uninvite-btn" 
-                                data-member-id="${data.member_id}"
-                                data-family-id="${data.id}"
-                                title="Uninvite"
-                                style="${isInvited ? 'display: inline-block;' : 'display: none;'}">
-                            <i class="fas fa-ban"></i> Uninvite
-                        </button>
-                    `;
+                                <button class="btn btn-sm btn-info add-family-details-btn" 
+                                        data-member-id="${data.member_id}"
+                                        data-family-id="${data.id}"
+                                        title="Add Family Details"
+                                        style="${isInvited ? 'display: inline-block;' : 'display: none;'}">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                                <button class="btn btn-sm btn-warning uninvite-btn" 
+                                        data-member-id="${data.member_id}"
+                                        data-family-id="${data.id}"
+                                        title="Uninvite"
+                                        style="${isInvited ? 'display: inline-block;' : 'display: none;'}">
+                                    <i class="fas fa-ban"></i>
+                                </button>
+                                <button class="btn btn-sm btn-danger un-oneday-btn" 
+                                        data-member-id="${data.member_id}"
+                                        data-family-id="${data.id}"
+                                        title="Revert One Day Attendee"
+                                        style="${isOneDay ? 'display: inline-block;' : 'display: none;'}">
+                                    <i class="fas fa-history"></i>
+                                </button>
+                            `;
                         },
-                        "width": "15%"
-                    }, {
+                        "width": "12%"
+                    }, 
+                    {
                         "data": "filterInvitedOrUninvited",
                         "visible": false
                     }
@@ -836,16 +1189,58 @@
                 ],
                 "responsive": true,
                 "language": {
-                    "emptyTable": "No family members available to invite"
+                    "emptyTable": "No family members available to invite",
+                    "lengthMenu": "Show _MENU_ entries"
                 },
                 "destroy": true,
                 "pageLength": 100,
                 "lengthMenu": [100, 300, 500, 1000],
-                "language": {
-                    "lengthMenu": "Show _MENU_ entries"
-                },
-                "autoWidth": false
+                "autoWidth": true, // Changed to true for dynamic column width adjustment
+                // columnDefs: [
+                //     { width: "5px", targets: 1} // second column only(zero based indexing)
+                // ],
+                "dom": 'B<"table-controls"lf>rtip', // Added 'l' for length menu
+                "buttons": [
+                    {
+                        extend: 'excel',
+                        text: '<i class="fas fa-file-excel"></i> Export to Excel',
+                        titleAttr: 'Export to Excel',
+                        // style: 'background-color: #28a745; color: white; font-size: 16px; padding: 8px 16px; border: 1px solid #28a745; border-radius: 4px; margin-right: 5px;',
+                        className: 'btn-excel',
+                        title: 'Invites',
+                        customizeData: function(data) {
+                            let rowIndex = 0;
+                            data.body.forEach(function(row) {
+                                row[1] = ++rowIndex; // Set serial number for the second column in export
+                            });
+                        }
+                    },
+                    {
+                        extend: 'pdf',
+                        text: '<i class="fas fa-file-pdf"></i> Export to PDF',
+                        titleAttr: 'Export to PDF',
+                        // style: 'background-color: #dc3545; color: white; font-size: 16px; padding: 8px 16px; border: 1px solid #dc3545; border-radius: 4px;',
+                        className: 'btn-pdf',
+                        orientation: 'landscape',
+                        title: 'Invites',
+                        customize: function(doc) {
+                            let rowIndex = 0;
+                            // doc.content[1].table.body.forEach(function(row) {
+                            //     row[1].text = (++rowIndex).toString(); // Set serial number for the second column in PDF
+                            // });
+                            for (let i = 1; i < doc.content[1].table.body.length; i++) {
+                                doc.content[1].table.body[i][1].text = (++rowIndex).toString();
+                            }
+                        }
+                    }
+                ],
+                "paging": true // Explicitly enable pagination
+                // "drawCallback": function() {
+                //     // Adjust columns after each draw
+                //     this.api().columns.adjust().responsive.recalc();
+                // }
             });
+            
             setupTableEvents(table);
             attachSelectAllEvent();
             return table;
@@ -855,12 +1250,13 @@
             function(settings, data, dataIndex) {
                 var filterValue = $('#inviteFilter').val();
 
-                if (filterValue === 'Select Filter') {
+                // console.log("filter value",filterValue);
+                if (filterValue === 'ALL') {
                     return true;
                 }
 
                 // Safe check for undefined
-                var invitedStatus = data[13]; // should be 'true' or 'false' as string
+                var invitedStatus = data[12]; // should be 'true' or 'false' as string
 
                 if (typeof invitedStatus === 'undefined') {
                     return false;
@@ -878,17 +1274,23 @@
             var table = $('#inviteFamilyMemberTable').DataTable();
             table.draw();
 
+            $('#selectAll').prop('checked', false);
+            $('.row-check').prop('checked', false);
+            $('#inviteButton').prop('disabled', true);
+            $('#oneDayButton').prop('disabled', true);
+
             var checkboxColumn = table.column(0);
-            var arrival = table.column(7);
-            var depature = table.column(8);
-            var stay = table.column(9);
-            var gift = table.column(10);
-            var tiffinColumn = table.column(11);
-            action = table.column(12);
+            var arrival = table.column(6);
+            var depature = table.column(7);
+            var stay = table.column(8);
+            var gift = table.column(9);
+            var tiffinColumn = table.column(10);
+            action = table.column(11);
             if ($('#inviteFilter').val() === 'invited') {
                 // $('#selectAllCheckbox').addClass('d-none');
-                checkboxColumn.visible(false);
+                checkboxColumn.visible(true);
                 $('#inviteButton').addClass('d-none');
+                $('#oneDayButton').removeClass('d-none');
                 arrival.visible(true);
                 depature.visible(true);
                 stay.visible(true);
@@ -896,7 +1298,18 @@
                 tiffinColumn.visible(true);
                 action.visible(true);
 
-            } else {
+            } else if( $('#inviteFilter').val() === 'ALL') {
+                checkboxColumn.visible(true);
+                $('#inviteButton').removeClass('d-none');
+                $('#oneDayButton').addClass('d-none');
+                arrival.visible(true);
+                depature.visible(true);
+                stay.visible(true);
+                gift.visible(true);
+                tiffinColumn.visible(true);
+                action.visible(true);
+
+            } else if ($('#inviteFilter').val() === 'uninvited') {
                 // $('#selectAllCheckbox').removeClass('d-none');
                 checkboxColumn.visible(true);
                 arrival.visible(false);
@@ -907,39 +1320,134 @@
                 action.visible(false);
 
                 $('#inviteButton').removeClass('d-none');
+                $('#oneDayButton').addClass('d-none');
             }
         });
 
 
 
-        $(document).ready(function() {
-            $('[data-lte-toggle="sidebar"]').on('click', function() {
-                setTimeout(function() {
-                    if (familyMemberTable) {
-                        familyMemberTable.columns.adjust().responsive.recalc();
-                        $(window).trigger('resize');
-                    }
-                }, 300);
-            });
+        // $(document).ready(function() {
+        //     $('[data-lte-toggle="sidebar"]').on('click', function() {
+        //         setTimeout(function() {
+        //             if (familyMemberTable) {
+        //                 familyMemberTable.columns.adjust().responsive.recalc();
+        //                 $(window).trigger('resize');
+        //             }
+        //         }, 300);
+        //     });
 
-            $(window).on('resize', function() {
-                if (familyMemberTable) {
-                    familyMemberTable.columns.adjust().responsive.recalc();
-                }
-            });
-        });
+        //     $(window).on('resize', function() {
+        //         if (familyMemberTable) {
+        //             familyMemberTable.columns.adjust().responsive.recalc();
+        //         }
+        //     });
+        // });
 
         function attachSelectAllEvent() {
             $('#selectAll').off('change').on('change', function() {
                 let isChecked = this.checked;
                 $('.row-check:visible').prop('checked', isChecked).trigger('change');
                 updateInviteButton();
+                updateOneDayButton();
             });
         }
 
         $('#inviteFamilyMemberTable tbody').on('change', '.row-check', function() {
             updateInviteButton();
+            updateOneDayButton();
         });
+
+        // Handle Arrival N/A checkbox
+        $('#arrivalNA').on('change', function () {
+            if ($(this).is(':checked')) {
+                // Hide and reset arrival section
+                $('#arrivalMode').val('');
+                $('#arrivalDynamicFields, #arrivalDetailsRow')
+                .find('input, select, textarea')
+                .val('')
+                .prop('checked', false);
+                $('#arrivalMode').hide();
+                $('#arrivalDynamicFields, #arrivalDetailsRow').empty();
+            } else {
+                // Show again
+                $('#arrivalMode').show();
+            }
+        });
+
+        // Handle Departure N/A checkbox
+        $('#departureNA').on('change', function () {
+            if ($(this).is(':checked')) {
+                // Hide and reset departure section
+                $('#departureMode').val('');
+                $('#departureDynamicFields, #departureDetailsRow')
+                .find('input, select, textarea')
+                .val('')
+                .prop('checked', false);
+                $('#departureMode').hide();
+                $('#departureDynamicFields, #departureDetailsRow').empty();
+                $('#tiffinRow').hide();
+                $('#tiffinCheck').prop('checked', false);
+                $('#tiffinNA').prop('checked', true);
+            } else {
+                // Show again
+                $('#departureMode').show();
+                $('#tiffinNA').prop('checked', false);
+            }
+        });
+
+        // Handle TiffinCheck and Tiffin N/A checkbox
+        $('#tiffinCheck, #tiffinNA').on('change', function () {
+            const thisId = $(this).attr('id');
+
+            if ($(this).is(':checked')) {
+                // Uncheck the other one
+                if (thisId === 'tiffinCheck') {
+                $('#tiffinNA').prop('checked', false);
+                } else {
+                $('#tiffinCheck').prop('checked', false);
+                }
+            }
+        });
+
+        // Handle Stay N/A checkbox
+        $('#stayNA').on('change', function () {
+            if ($(this).is(':checked')) {
+                // Hide and reset stay section
+                $('#placeDetailsContainer')
+                .find('input, select, textarea')
+                .val('')
+                .prop('checked', false);
+                $('#placeDetailsContainer').hide();
+                $('#addMoreplace').hide();
+                // Remove dynamically added place entries (keep only the first one)
+                $('#placeDetailsContainer .place-entry').not('[data-index="1"]').remove();
+                // hide the remove-place button for first entry
+                const $firstEntry = $('#placeDetailsContainer .place-entry[data-index="1"]');
+                $firstEntry.find('.remove-place').hide();
+                // Reset the global counter
+                placeCount = 1;
+                updatePlaceCount();
+            } else {
+                // Show again
+                $('#placeDetailsContainer').show();
+                $('#addMoreplace').show();
+            }
+        });
+        
+        // Handle Gift N/A checkbox
+        $('#giftNA').on('change', function () {
+            if ($(this).is(':checked')) {
+                // Hide and reset gift section
+                $('#giftCheckboxes')
+                .find('input, select, textarea')
+                .prop('checked', false);
+                $('#giftCheckboxes').hide();
+            } else {
+                // Show again
+                $('#giftCheckboxes').show();
+            }
+        });
+
 
         function loadExistingDetails(memberId, familyMemberId, callback) {
             const eventId = $('#eventSelect').val();
@@ -973,6 +1481,7 @@
 
         function populateDetailForm(data) {
             if (!data) return;
+            console.log(data);
 
             $('#arrivalMode').val('');
             $('#departureMode').val('');
@@ -1065,6 +1574,12 @@
 
             $('#tiffinCheck').prop('checked', data.tiffin === 'Yes');
 
+            $('#arrivalNA').prop('checked', data.arrival_notes === 'N/A').trigger('change');
+            $('#departureNA').prop('checked', data.departure_notes === 'N/A').trigger('change');
+            $('#tiffinNA').prop('checked', data.tiffin === 'N/A').trigger('change');
+            $('#stayNA').prop('checked', data.stay_notes === 'N/A').trigger('change');
+            $('#giftNA').prop('checked', data.gift_notes === 'N/A').trigger('change');
+
             if (data.stay_count > 0) {
                 const placeIds = data.place_type_id.split(',');
                 const roomNos = data.place_room_no.split(',');
@@ -1088,9 +1603,14 @@
                                 </div>
                                 <div class="col-md-2">
                                     <label for="placeRoomNo_${index}">Place Room No</label>
-                                    <input type="text" class="form-control" id="placeRoomNo_${index}" name="places[${index}][room_no]" value="${roomNos[i] || ''}">
+                                    <select class="form-select" id="placeRoomNo_${index}" name="places[${index}][room_no]">
+                                        <option value="">Select Room No.</option>
+                                    </select>
                                 </div>
-                                
+                                <div class="col-md-2">
+                                    <label for="roomCapacity_${index}">Room Capacity</label>
+                                    <input type="text" class="form-control" id="roomCapacity_${index}" name="places[${index}][room_capacity]" readonly>
+                                </div>
                                 <div class="col-md-2">
                                     <label for="checkIn_${index}">Check In</label>
                                     <input type="date" class="form-control" id="checkIn_${index}" name="places[${index}][check_in]" value="${checkIns[i] || ''}">
@@ -1109,6 +1629,11 @@
                     loadPlaceTypes(() => {
                         $(`#placeType_${index}`).val(placeIds[i] || '');
                     }, index);
+                    loadPlaceRooms(placeIds[i], index, roomNos[i] || null, () => {
+                        const $roomSelect = $(`#placeRoomNo_${index}`);
+                        $roomSelect.val(roomNos[i] || '');
+                        $roomSelect.trigger('change');  // This fires the capacity update
+                    });
                 }
                 updatePlaceCount();
                 toggleRemoveButtons();
@@ -1461,32 +1986,38 @@
                 minCheckInFormatted = minCheckIn.toISOString().split('T')[0];
             }
             const placeHtml = `
-        <div class="place-entry" data-index="${placeCount}">
-            <div class="row mb-2">
-                <div class="col-md-3">
-                    <label for="placeType_${placeCount}">Select Place</label>
-                    <select class="form-select" id="placeType_${placeCount}" name="places[${placeCount}][place_id]">
-                        <option value="">Select Place</option>
-                    </select>
+                <div class="place-entry" data-index="${placeCount}">
+                    <div class="row mb-2">
+                        <div class="col-md-3">
+                            <label for="placeType_${placeCount}">Select Place</label>
+                            <select class="form-select" id="placeType_${placeCount}" name="places[${placeCount}][place_id]">
+                                <option value="">Select Place</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label for="placeRoomNo_${placeCount}">Place Room No</label>
+                            <select class="form-select" id="placeRoomNo_${placeCount}" name="places[${placeCount}][room_no]">
+                                <option value="">Select Room No.</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label for="roomCapacity_${placeCount}">Room Capacity</label>
+                            <input type="text" class="form-control" id="roomCapacity_${placeCount}" name="places[${placeCount}][room_capacity]" readonly>
+                        </div>
+                        <div class="col-md-2">
+                            <label for="checkIn_${placeCount}">Check In</label>
+                            <input type="date" class="form-control" id="checkIn_${placeCount}" name="places[${placeCount}][check_in]" min="${minCheckInFormatted}">
+                        </div>
+                        <div class="col-md-2">
+                            <label for="checkOut_${placeCount}">Check Out</label>
+                            <input type="date" class="form-control" id="checkOut_${placeCount}" name="places[${placeCount}][check_out]">
+                        </div>
+                        <div class="col-md-12 text-end">
+                            <button type="button" class="btn btn-danger btn-sm remove-place">Remove</button>
+                        </div>
+                    </div>
                 </div>
-                <div class="col-md-2">
-                    <label for="placeRoomNo_${placeCount}">Place Room No</label>
-                    <input type="text" class="form-control" id="placeRoomNo_${placeCount}" name="places[${placeCount}][room_no]">
-                </div>
-                <div class="col-md-2">
-                    <label for="checkIn_${placeCount}">Check In</label>
-                    <input type="date" class="form-control" id="checkIn_${placeCount}" name="places[${placeCount}][check_in]" min="${minCheckInFormatted}">
-                </div>
-                <div class="col-md-2">
-                    <label for="checkOut_${placeCount}">Check Out</label>
-                    <input type="date" class="form-control" id="checkOut_${placeCount}" name="places[${placeCount}][check_out]">
-                </div>
-                <div class="col-md-12 text-end">
-                    <button type="button" class="btn btn-danger btn-sm remove-place">Remove</button>
-                </div>
-            </div>
-        </div>
-    `;
+            `;
             $('#placeDetailsContainer').append(placeHtml);
             loadPlaceTypes(() => {
                 updatePlaceCount();
@@ -1524,6 +2055,11 @@
                 $('#departureDetailsRow').empty();
                 $('#tiffinRow').css('display', 'none');
                 $('#tiffinCheck').prop('checked', false);
+                $('#tiffinNA').prop('checked', false);
+                $('#arrivalNA').prop('checked', false);
+                $('#departureNA').prop('checked', false);
+                $('#stayNA').prop('checked', false);
+                $('#giftNA').prop('checked', false);
                 placeCount = 1;
                 $('#placeDetailsContainer').html(`
                     <div class="place-entry" data-index="1">
@@ -1536,9 +2072,14 @@
                             </div>
                             <div class="col-md-2">
                                 <label for="placeRoomNo_1">Place Room No</label>
-                                <input type="text" class="form-control" id="placeRoomNo_1" name="places[1][room_no]">
+                                <select class="form-select" id="placeRoomNo_1" name="places[1][room_no]">
+                                    <option value="">Select Room No.</option>
+                                </select>
                             </div>
-                           
+                            <div class="col-md-2">
+                                <label for="roomCapacity_1">Room Capacity</label>
+                                <input type="text" class="form-control" id="roomCapacity_1" name="places[1][room_capacity]" readonly>
+                            </div>
                             <div class="col-md-2">
                                 <label for="checkIn_1">Check In</label>
                                 <input type="date" class="form-control" id="checkIn_1" name="places[1][check_in]">
@@ -1554,10 +2095,36 @@
                     </div>
                 `);
                 //  <div class="col-md-3">
-                //                                 <label for="placeAddress_1">Place Address</label>
-                //                                 <textarea class="form-control" id="placeAddress_1" name="places[1][address]" rows="2"></textarea>
-                //                             </div>
+                //     <label for="placeAddress_1">Place Address</label>
+                //     <textarea class="form-control" id="placeAddress_1" name="places[1][address]" rows="2"></textarea>
+                // </div>
+
                 loadExistingDetails(memberId, familyId, function(data) {
+                    // Check if familyId is in oneDayFamilyMembers
+                    if (oneDayFamilyMembers.has(String(familyId))) {
+                        // Hide all sections except the Gifts section
+                        $('#detailModal .modal-body .row.mb-3').hide(); // Hide all rows
+                        $('#detailModal .modal-body h5').hide(); // Hide all section headers
+                        // $('#addMoreplace').hide(); // Hide the "Add More" button for Stay Details
+                        $('.place-entry').hide();
+                        $('.add-more-button-section').hide();
+                        // Show only the Gifts section
+                        $('#detailModal .modal-body .row.mb-3').filter(function() {
+                            return $(this).find('#giftCheckboxes').length > 0;
+                        }).show();
+                        $('#detailModal .modal-body h5').filter(function() {
+                            return $(this).css('color') === 'rgb(204, 85, 0)'; // Matches darkorange
+                        }).show();
+                    } 
+                    else {
+                        // Show all sections if familyId is not in oneDayFamilyMembers
+                        $('#detailModal .modal-body .row.mb-3').show();
+                        $('#detailModal .modal-body h5').show();
+                        $('.place-entry').show();
+                        $('.add-more-button-section').show();
+                        $('#tiffinRow').hide();
+                        $('#addMoreplace').show();
+                    }
                     populateDetailForm(data);
                     loadPlaceTypes(() => {
                         setEventDateConstraints(eventId);
@@ -1577,6 +2144,8 @@
                         timerProgressBar: true,
                         showConfirmButton: false
                     });
+                    updateInviteButton();
+                    updateOneDayButton();
                     return;
                 }
 
@@ -1586,6 +2155,8 @@
                 $('.row-check:checked').each(function() {
                     let row = table.row($(this).closest('tr'));
                     let rowData = row.data();
+                    console.log(rowData.member_id);
+                    console.log(rowData.id);
                     if (!invitedFamilyMembers.has(String(rowData.id))) {
                         invites.push({
                             event_id: selectedEventId,
@@ -1605,6 +2176,8 @@
                         timerProgressBar: true,
                         showConfirmButton: false
                     });
+                    updateInviteButton();
+                    updateOneDayButton();
                     return;
                 }
 
@@ -1634,6 +2207,8 @@
 
                             $('#selectAll').prop('checked', false);
                             $('.row-check').prop('checked', false);
+                            $('#inviteButton').prop('disabled', true);
+                            $('#oneDayButton').prop('disabled', true);
                             loadFamilyMembers();
                         } else {
                             Swal.fire({
@@ -1649,6 +2224,115 @@
                             title: 'Error',
                             text: 'An error occurred while sending invites.'
                         });
+                        $('#selectAll').prop('checked', false);
+                        $('.row-check').prop('checked', false);
+                        $('#inviteButton').prop('disabled', true);
+                        $('#oneDayButton').prop('disabled', true);
+                        loadFamilyMembers();
+                    }
+                });
+            });
+
+
+            $('#oneDayButton').off('click').on('click', function() {
+                let selectedEventId = $('#eventSelect').val();
+                if (!selectedEventId) {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'No Event Selected',
+                        text: 'Please select an event first!',
+                        timer: 2000,
+                        timerProgressBar: true,
+                        showConfirmButton: false
+                    });
+                    updateInviteButton();
+                    updateOneDayButton();
+                    return;
+                }
+
+                let oneDayInvites = [];
+                let oneDayMemberCount = 0;
+
+                $('.row-check:checked').each(function() {
+                    let row = table.row($(this).closest('tr'));
+                    let rowData = row.data();
+                    if (!oneDayFamilyMembers.has(String(rowData.id))) {
+                        oneDayInvites.push({
+                            event_id: selectedEventId,
+                            oneday_family_member_id: rowData.id
+                        });
+                        oneDayMemberCount++;
+                    }
+                });
+
+                if (oneDayInvites.length === 0) {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'No New Family Members',
+                        text: 'No new family members selected for One Day attendence!',
+                        timer: 2000,
+                        timerProgressBar: true,
+                        showConfirmButton: false
+                    });
+                    updateInviteButton();
+                    updateOneDayButton();
+                    return;
+                }
+
+                $.ajax({
+                    url: '<?= CONTROLLER_URL ?>/invites/set-one-day.php',
+                    type: 'POST',
+                    data: {
+                        oneDayInvites: JSON.stringify(oneDayInvites)
+                    },
+                    dataType: 'json',
+                    success: function(response) {
+                        if (response.status === 'success') {
+                            // Update DataTable to reflect "N/A" for one-day event fields
+                            oneDayInvites.forEach(invite => {
+                                oneDayFamilyMembers.add(String(invite.oneday_family_member_id));
+                                let $row = $(`.row-check[data-id="${invite.oneday_family_member_id}"]`).closest('tr');
+                                $row.find('.un-oneday-btn').css('display', 'inline-block');
+                                // row.arrival = 'N/A';
+                                // row.departure = 'N/A';
+                                // row.stay = 'N/A';
+                                // row.tiffin = 'N/A';
+                                // table.row(`.row-check[data-id="${invite.family_member_id}"]`).data(row);
+                            });
+
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'Success',
+                                text: `${oneDayMemberCount} members set as One-day event attendees successfully!`,
+                                timer: 2000,
+                                timerProgressBar: true,
+                                showConfirmButton: false
+                            });
+
+                            $('#selectAll').prop('checked', false);
+                            $('.row-check').prop('checked', false);
+                            $('#inviteButton').prop('disabled', true);
+                            $('#oneDayButton').prop('disabled', true);
+                            loadFamilyMembers();
+                        } else {
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Failed',
+                                text: 'Failed to set one-day event status: ' + (response.message || 'Unknown error')
+                            });
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Error',
+                            text: 'An error occurred while setting one-day event status.'
+                        });
+                        $('#selectAll').prop('checked', false);
+                        $('.row-check').prop('checked', false);
+                        $('#inviteButton').prop('disabled', true);
+                        $('#oneDayButton').prop('disabled', true);
+                        loadFamilyMembers();
                     }
                 });
             });
@@ -1670,6 +2354,27 @@
                 }).then((result) => {
                     if (result.isConfirmed) {
                         uninviteFamilyMember(memberId, familyMemberId, $button);
+                    }
+                });
+            });
+
+            $('#inviteFamilyMemberTable tbody').off('click', '.un-oneday-btn').on('click', '.un-oneday-btn', function(e) {
+                e.preventDefault();
+                const $button = $(this);
+                const memberId = $button.data('member-id');
+                const familyMemberId = $button.data('family-id');
+
+                Swal.fire({
+                    title: 'Are you sure?',
+                    text: 'Do you want to revert the One Day attendence for this family member?',
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#3085d6',
+                    cancelButtonColor: '#d33',
+                    confirmButtonText: 'Yes'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        revertFamilyMember(memberId, familyMemberId, $button);
                     }
                 });
             });
@@ -1712,11 +2417,14 @@
                         });
 
                         invitedFamilyMembers.delete(String(familyMemberId));
+                        oneDayFamilyMembers.delete(String(familyMemberId));
                         let $row = $button.closest('tr');
                         $row.find('.fa-check').remove();
                         $row.find('.row-check').prop('checked', false);
-                        $button.css('display', 'none');
                         updateInviteButton();
+                        updateOneDayButton();
+                        loadFamilyMembers();
+                        $button.css('display', 'none');
                     } else {
                         Swal.fire({
                             icon: 'error',
@@ -1734,6 +2442,70 @@
                 },
                 complete: function() {
                     $button.prop('disabled', false).html('<i class="fas fa-ban"></i> Uninvite');
+                }
+            });
+        }
+        
+        function revertFamilyMember(memberId, familyMemberId, $button) {
+            const eventId = $('#eventSelect').val();
+            if (!eventId) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'No Event Selected',
+                    text: 'Please select an event first!'
+                });
+                return;
+            }
+
+            let postData = {
+                event_id: eventId,
+                member_id: memberId,
+                family_member_id: familyMemberId
+            };
+
+            $.ajax({
+                url: '<?= CONTROLLER_URL ?>/invites/unset-one-day.php',
+                type: 'POST',
+                data: postData,
+                dataType: 'json',
+                beforeSend: function() {
+                    $button.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Processing');
+                },
+                success: function(response) {
+                    if (response.success === true) {
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Success',
+                            text: response.message || 'Successfully reverted back!',
+                            timer: 2000,
+                            timerProgressBar: true,
+                            showConfirmButton: false
+                        });
+
+                        oneDayFamilyMembers.delete(String(familyMemberId));
+                        let $row = $button.closest('tr');
+                        $row.find('.fa-check').remove();
+                        $row.find('.row-check').prop('checked', false);
+                        updateOneDayButton();
+                        loadFamilyMembers();
+                        $button.css('display', 'none');
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Error',
+                            text: response.message || 'Failed to revert'
+                        });
+                    }
+                },
+                error: function(xhr, status, error) {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error',
+                        text: 'An error occurred while reverting: ' + error
+                    });
+                },
+                complete: function() {
+                    $button.prop('disabled', false).html('<i class="fas fa-history"></i> Revert One Day Attendee');
                 }
             });
         }
@@ -1800,6 +2572,11 @@
             const arrivalMode = $('#arrivalMode').val();
             const departureMode = $('#departureMode').val();
             const tiffinRequired = $('#tiffinCheck').is(':checked');
+            const arrivalNA = $('#arrivalNA').is(':checked');
+            const departureNA = $('#departureNA').is(':checked');
+            const stayNA = $('#stayNA').is(':checked');
+            const giftNA = $('#giftNA').is(':checked');
+            const tiffinNA = $('#tiffinNA').is(':checked');
             const placeCountValue = $('#placeCount').val();
             const gifts = $('.gift-checkbox:checked').map(function() {
                 return $(this).val();
@@ -1915,6 +2692,11 @@
                     arrivalDetails: arrivalDetails,
                     departureDetails: departureDetails,
                     tiffinRequired: tiffinRequired,
+                    arrivalNA: arrivalNA,
+                    departureNA: departureNA,
+                    tiffinNA: tiffinNA,
+                    stayNA: stayNA,
+                    giftNA: giftNA,
                     places: places,
                     placeCount: placeCountValue,
                     gifts: gifts
@@ -1929,13 +2711,27 @@
                     });
                     loadFamilyMembers();
                     $('#detailModal').modal('hide');
+                    //  Reset all gift checkboxes
+                    $('.gift-checkbox').prop('checked', false);
+
+                    //  Reset other form fields if you want
+                    $('#detailForm')[0].reset();
 
                 },
                 error: function(xhr, status, error) {
+                    let errorMsg = 'Failed to save details.';
+                    try {
+                        const response = JSON.parse(xhr.responseText);
+                        if (response.status === 'error') {
+                            errorMsg = response.message;  // Use the clean PHP message
+                        }
+                    } catch (e) {
+                        errorMsg += ' ' + (xhr.responseText || error);
+                    }
                     Swal.fire({
                         icon: 'error',
                         title: 'Error',
-                        text: 'Failed to save details: ' + (xhr.responseText || error)
+                        text: errorMsg
                     });
                 }
             });
@@ -1946,6 +2742,14 @@
             loadFamilyMembers();
             loadGifts();
         });
+
+        $('#detailModal').on('hidden.bs.modal', function () {
+            $('.gift-checkbox').prop('checked', false);
+            $('#arrivalMode').show();
+            $('#departureMode').show();
+            $('#detailForm')[0].reset(); // optional
+        });
+
 
         loadEvents();
         loadFamilyMembers();
